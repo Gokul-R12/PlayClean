@@ -1,0 +1,115 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-carbon-black text-warm-white font-sans antialiased selection:bg-perf-orange selection:text-carbon-black overflow-x-hidden min-h-screen;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0B0D0C;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2A2E2A;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FF6B2C;
+}
+
+/* Custom Surface Cards */
+.card-surface {
+  background: #1B1E1B;
+  border: 1px solid #2A2E2A;
+  border-radius: 1rem;
+  transition: all 0.2s ease-in-out;
+}
+
+.card-surface-hover:hover {
+  border-color: rgba(255, 107, 44, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+}
+
+/* Primary CTA Button - Performance Orange */
+.btn-primary {
+  background: #FF6B2C;
+  color: #0B0D0C;
+  font-weight: 800;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-primary:hover {
+  background: #ff7e47;
+  transform: translateY(-1px);
+  box-shadow: 0 0 20px rgba(255, 107, 44, 0.35);
+}
+
+/* Secondary Button - Dark Graphite */
+.btn-secondary {
+  background: #141715;
+  color: #F5F3EA;
+  border: 1px solid #2A2E2A;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1.5rem;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-secondary:hover {
+  background: #1B1E1B;
+  border-color: #A8AAA2;
+}
+
+/* Badge Badges */
+.badge-orange {
+  background: rgba(255, 107, 44, 0.12);
+  color: #FF6B2C;
+  border: 1px solid rgba(255, 107, 44, 0.3);
+}
+
+.badge-lime {
+  background: rgba(184, 243, 74, 0.12);
+  color: #B8F34A;
+  border: 1px solid rgba(184, 243, 74, 0.3);
+}
+
+.badge-gold {
+  background: rgba(255, 201, 40, 0.12);
+  color: #FFC928;
+  border: 1px solid rgba(255, 201, 40, 0.3);
+}
+
+.badge-green {
+  background: rgba(85, 214, 138, 0.12);
+  color: #55D68A;
+  border: 1px solid rgba(85, 214, 138, 0.3);
+}
+
+.badge-coral {
+  background: rgba(255, 77, 77, 0.12);
+  color: #FF4D4D;
+  border: 1px solid rgba(255, 77, 77, 0.3);
+}

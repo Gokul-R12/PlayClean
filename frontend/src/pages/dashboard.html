@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Athlete Dashboard</title>
+  <meta name="description" content="Personalized sports-tech anti-doping dashboard for athletes.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-8">
+    
+    <!-- Player Greeting & Sport Banner -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-graphite-card via-graphite to-graphite-card p-6 sm:p-8 rounded-3xl border border-ash-border relative overflow-hidden">
+      <div class="space-y-2 relative z-10">
+        <div class="flex items-center gap-2">
+          <span id="player-sport-badge" class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-wider uppercase rounded-full">
+            🏏 CRICKET ATHLETE
+          </span>
+          <span id="player-level-badge" class="px-3 py-1 bg-graphite border border-ash-border text-warm-white text-xs font-extrabold uppercase rounded-full">
+            LEVEL 1
+          </span>
+        </div>
+        <h1 id="player-greeting" class="text-3xl sm:text-4xl font-extrabold text-warm-white">
+          Good morning, <span id="player-name-display" class="text-perf-orange">Athlete</span>
+        </h1>
+        <p id="player-journey-subtitle" class="text-warm-gray text-sm font-medium">
+          Welcome to your Cricket Clean-Sport Journey. Complete today's mission to protect your sporting integrity!
+        </p>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-3 relative z-10">
+        <a href="/src/pages/learn.html" class="btn-primary py-3 px-6 text-sm">
+          <span>CONTINUE LEARNING</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Gamification Status Cards Row -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <!-- XP Progress Card -->
+      <div class="card-surface p-6 space-y-4 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-warm-gray uppercase tracking-wider">LEVEL PROGRESS</span>
+          <span id="xp-level-title" class="text-xs font-bold text-athletic-lime">Rookie Athlete</span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <div class="text-3xl font-extrabold text-warm-white flex items-center gap-2">
+            <span>⚡</span>
+            <span id="xp-current-display">0</span>
+            <span class="text-sm font-normal text-warm-gray">/ <span id="xp-next-display">200</span> XP</span>
+          </div>
+          <span id="xp-percent-display" class="text-sm font-extrabold text-athletic-lime">0%</span>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full h-3 bg-graphite rounded-full overflow-hidden border border-ash-border">
+          <div id="xp-progress-bar" class="h-full bg-gradient-to-r from-lime-500 to-athletic-lime rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Streak Card -->
+      <div class="card-surface p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-warm-gray uppercase tracking-wider">ACTIVE STREAK</span>
+          <span class="text-xl">🔥</span>
+        </div>
+        <div class="text-3xl font-extrabold text-warm-white flex items-baseline gap-2">
+          <span id="streak-count-display">1</span>
+          <span class="text-sm font-bold text-warm-gold">DAYS STREAK</span>
+        </div>
+        <p id="streak-motivation" class="text-xs text-warm-gray">Keep learning daily to unlock bonus streak rewards!</p>
+      </div>
+
+      <!-- Badges Summary Card -->
+      <div class="card-surface p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-warm-gray uppercase tracking-wider">EARNED BADGES</span>
+          <a href="/src/pages/profile.html" class="text-xs text-perf-orange font-bold hover:underline">View All</a>
+        </div>
+        <div id="dashboard-badges-row" class="flex items-center gap-3">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Main Grid: Today's Mission & Recommended Lesson -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- Today's Mission (2 Columns) -->
+      <div class="lg:col-span-2 space-y-6">
+        
+        <!-- Mission Hero Card -->
+        <div class="card-surface p-8 border-2 border-perf-orange/40 relative overflow-hidden bg-gradient-to-br from-graphite-card via-graphite to-graphite-card shadow-orange-glow">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+              TODAY'S MISSION
+            </span>
+            <span id="mission-xp-reward" class="text-xs font-extrabold text-warm-gold bg-graphite px-3 py-1 rounded-full border border-ash-border">
+              +75 XP • STREAK REWARD
+            </span>
+          </div>
+
+          <h2 id="mission-title" class="text-2xl sm:text-3xl font-extrabold text-warm-white">THE SUPPLEMENT DECISION</h2>
+          <p id="mission-scenario" class="text-warm-gray text-sm sm:text-base mt-3 leading-relaxed">
+            Loading your sport-personalized scenario...
+          </p>
+
+          <div class="mt-8 flex flex-col sm:flex-row items-center gap-4">
+            <a id="btn-start-challenge" href="/src/pages/challenge.html" class="btn-primary py-3.5 px-8 text-base font-extrabold w-full sm:w-auto shadow-orange-glow">
+              <span>START CHALLENGE</span>
+              <span>⚡</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Interactive Activities Quick Launcher Grid -->
+        <div class="space-y-4">
+          <h3 class="text-lg font-extrabold text-warm-white flex items-center gap-2">
+            <span>🎯</span>
+            <span>INTERACTIVE ACTIVITIES</span>
+          </h3>
+
+          <div id="activities-launcher-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Dynamically injected activities list -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Continue Recommended Lesson & Quick Scanner -->
+      <div class="space-y-6">
+        
+        <!-- Recommended Lesson Card -->
+        <div class="card-surface p-6 space-y-4 border-l-4 border-l-athletic-lime">
+          <span class="text-xs font-extrabold text-athletic-lime uppercase tracking-wider">RECOMMENDED LESSON</span>
+          <h3 id="rec-lesson-title" class="text-xl font-bold text-warm-white">The Clean Sport Foundation</h3>
+          <p id="rec-lesson-summary" class="text-warm-gray text-xs leading-relaxed">
+            Understand Strict Liability, WADA regulations, and why every athlete is 100% responsible.
+          </p>
+          <a id="btn-open-rec-lesson" href="/src/pages/lesson.html?id=lesson-01" class="btn-secondary w-full py-3 text-xs text-center font-bold">
+            <span>START LESSON (+100 XP)</span>
+            <span>→</span>
+          </a>
+        </div>
+
+        <!-- Quick Supplement Scanner Widget -->
+        <div class="card-surface p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-warm-gray uppercase tracking-wider">SUPPLEMENT CHECKER</span>
+            <span class="text-lg">🔍</span>
+          </div>
+          <p class="text-xs text-warm-gray">
+            Quickly check if a medication or sports supplement contains WADA prohibited substances.
+          </p>
+          <a href="/src/pages/scanner.html" class="btn-secondary w-full py-3 text-xs justify-center font-bold">
+            <span>OPEN PRODUCT SEARCH</span>
+          </a>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Progress & Analytics</title>
+  <meta name="description" content="Visual analytics and category mastery radar charts for athletes.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full space-y-8">
+    
+    <!-- Progress Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-graphite-card p-6 rounded-3xl border border-ash-border">
+      <div>
+        <span id="progress-sport-badge" class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+          🏏 CRICKET ANALYTICS
+        </span>
+        <h1 class="text-3xl font-extrabold text-warm-white mt-2">ANTI-DOPING MASTERY & PROGRESS</h1>
+        <p class="text-warm-gray text-sm">Visual tracking of your anti-doping knowledge across WADA categories.</p>
+      </div>
+
+      <!-- Overview Stats -->
+      <div class="flex items-center gap-4">
+        <div class="p-4 bg-graphite rounded-2xl border border-ash-border text-center">
+          <div class="text-xs text-warm-gray font-bold uppercase">TOTAL XP</div>
+          <div id="progress-total-xp" class="text-2xl font-extrabold text-athletic-lime">0 XP</div>
+        </div>
+        <div class="p-4 bg-graphite rounded-2xl border border-ash-border text-center">
+          <div class="text-xs text-warm-gray font-bold uppercase">MODULES COMPLETED</div>
+          <div id="progress-modules-done" class="text-2xl font-extrabold text-perf-orange">0 / 8</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart.js Visual Analytics Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      
+      <!-- Category Mastery Radar Chart Card -->
+      <div class="card-surface p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-warm-white flex items-center gap-2">
+            <span>🎯</span>
+            <span>Category Mastery Radar</span>
+          </h3>
+          <span class="text-xs text-perf-orange font-bold">WADA Competency</span>
+        </div>
+        <div class="relative min-h-[300px] flex items-center justify-center">
+          <canvas id="mastery-radar-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Quiz Performance Bar Chart Card -->
+      <div class="card-surface p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-warm-white flex items-center gap-2">
+            <span>📊</span>
+            <span>Quiz Performance History</span>
+          </h3>
+          <span class="text-xs text-athletic-lime font-bold">Accuracy %</span>
+        </div>
+        <div class="relative min-h-[300px] flex items-center justify-center">
+          <canvas id="quiz-bar-chart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Completed History Log -->
+    <div class="card-surface p-6 space-y-4">
+      <h3 class="text-lg font-bold text-warm-white flex items-center gap-2">
+        <span>📜</span>
+        <span>Completed Learning Records</span>
+      </h3>
+      <div id="history-log-container" class="space-y-3">
+        <!-- Dynamically rendered -->
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/progress.js"></script>
+</body>
+</html>

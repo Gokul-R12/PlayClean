@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Onboarding & Sport Selection</title>
+  <meta name="description" content="Personalize your anti-doping journey by selecting your sport and setting up your athlete profile.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full">
+    
+    <!-- Header Progress Stepper -->
+    <div class="mb-10 text-center space-y-3">
+      <span class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+        STEP <span id="step-number">1</span> OF 2
+      </span>
+      <h1 id="onboarding-title" class="text-3xl sm:text-5xl font-extrabold text-warm-white">CHOOSE YOUR SPORT</h1>
+      <p id="onboarding-subtitle" class="text-warm-gray text-base max-w-xl mx-auto">
+        Your anti-doping scenarios, quizzes, activities, and recommendations will adapt specifically to your sport discipline.
+      </p>
+    </div>
+
+    <!-- Step 1: Sport Selection Grid -->
+    <div id="step-1-container" class="space-y-8">
+      <div id="sports-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <!-- Rendered dynamically by onboarding.js -->
+      </div>
+
+      <!-- Action Footer for Step 1 -->
+      <div class="flex justify-center pt-6">
+        <button id="btn-next-step-1" class="btn-primary text-base py-3.5 px-8 disabled:opacity-40 disabled:cursor-not-allowed shadow-orange-glow" disabled>
+          <span>CONTINUE TO PROFILE</span>
+          <span>→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Athlete Profile Setup (Hidden Initially) -->
+    <div id="step-2-container" class="hidden max-w-xl mx-auto space-y-6 bg-graphite-card border border-ash-border p-8 rounded-3xl shadow-card-dark">
+      
+      <!-- Selected Sport Summary Badge -->
+      <div class="flex items-center justify-between p-4 bg-graphite rounded-2xl border border-perf-orange/30">
+        <div class="flex items-center gap-3">
+          <span id="selected-sport-icon" class="text-3xl">🏏</span>
+          <div>
+            <div class="text-xs text-warm-gray uppercase font-bold">Selected Sport</div>
+            <div id="selected-sport-name" class="text-lg font-extrabold text-warm-white">Cricket</div>
+          </div>
+        </div>
+        <button id="btn-change-sport" class="text-xs text-perf-orange font-bold hover:underline">Change</button>
+      </div>
+
+      <!-- Player Name Input -->
+      <div class="space-y-2">
+        <label for="player-name" class="block text-sm font-bold text-warm-white">Athlete Name</label>
+        <input type="text" id="player-name" placeholder="e.g. Arun Kumar" class="w-full bg-graphite border border-ash-border focus:border-perf-orange rounded-xl px-4 py-3 text-warm-white font-medium outline-none transition-colors">
+      </div>
+
+      <!-- Experience Level Options -->
+      <div class="space-y-3">
+        <label class="block text-sm font-bold text-warm-white">Anti-Doping Experience Level</label>
+        <div class="space-y-3" id="experience-options">
+          <label class="flex items-center gap-4 p-4 rounded-xl border border-ash-border bg-graphite cursor-pointer hover:border-perf-orange transition-all exp-card active-exp border-perf-orange bg-perf-orange/10">
+            <input type="radio" name="exp-level" value="beginner" checked class="hidden">
+            <div class="w-5 h-5 rounded-full border-2 border-perf-orange flex items-center justify-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-perf-orange"></div>
+            </div>
+            <div>
+              <div class="font-bold text-warm-white text-sm">Beginner</div>
+              <div class="text-xs text-warm-gray">New to official anti-doping guidelines and WADA rules.</div>
+            </div>
+          </label>
+
+          <label class="flex items-center gap-4 p-4 rounded-xl border border-ash-border bg-graphite cursor-pointer hover:border-perf-orange transition-all exp-card">
+            <input type="radio" name="exp-level" value="intermediate" class="hidden">
+            <div class="w-5 h-5 rounded-full border-2 border-ash-border flex items-center justify-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-transparent"></div>
+            </div>
+            <div>
+              <div class="font-bold text-warm-white text-sm">Intermediate</div>
+              <div class="text-xs text-warm-gray">Familiar with basic supplements & testing procedures.</div>
+            </div>
+          </label>
+
+          <label class="flex items-center gap-4 p-4 rounded-xl border border-ash-border bg-graphite cursor-pointer hover:border-perf-orange transition-all exp-card">
+            <input type="radio" name="exp-level" value="advanced" class="hidden">
+            <div class="w-5 h-5 rounded-full border-2 border-ash-border flex items-center justify-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-transparent"></div>
+            </div>
+            <div>
+              <div class="font-bold text-warm-white text-sm">Advanced</div>
+              <div class="text-xs text-warm-gray">National / International competition level athlete.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Final Submit CTA -->
+      <button id="btn-complete-onboarding" class="btn-primary w-full py-4 text-base font-extrabold shadow-orange-glow">
+        <span>ENTER CLEANSPORT DASHBOARD</span>
+        <span>🚀</span>
+      </button>
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/onboarding.js"></script>
+</body>
+</html>

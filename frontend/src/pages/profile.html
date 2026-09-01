@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Athlete Profile</title>
+  <meta name="description" content="Athlete profile, sport discipline management, and badge showcase.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full space-y-8">
+    
+    <!-- Profile Card Header -->
+    <div class="card-surface p-8 space-y-6 bg-gradient-to-r from-graphite-card via-graphite to-graphite-card border-2 border-perf-orange/40 shadow-orange-glow">
+      <div class="flex flex-col sm:flex-row items-center gap-6">
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-perf-orange to-orange-600 flex items-center justify-center text-5xl shadow-orange-glow border-4 border-carbon-black shrink-0">
+          ⚡
+        </div>
+        <div class="space-y-2 text-center sm:text-left flex-grow">
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+            <span id="profile-sport-pill" class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+              🏏 CRICKET
+            </span>
+            <span id="profile-level-pill" class="px-3 py-1 bg-graphite border border-ash-border text-warm-white text-xs font-extrabold uppercase rounded-full">
+              LEVEL 1
+            </span>
+          </div>
+          <h1 id="profile-name" class="text-3xl sm:text-4xl font-extrabold text-warm-white">Athlete Name</h1>
+          <p id="profile-level-title" class="text-athletic-lime font-bold text-sm">Rookie Athlete</p>
+        </div>
+      </div>
+
+      <!-- Quick Stats Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-ash-border">
+        <div class="p-4 bg-graphite rounded-2xl border border-ash-border text-center">
+          <div class="text-xs text-warm-gray font-bold uppercase">TOTAL XP</div>
+          <div id="profile-xp" class="text-xl font-extrabold text-athletic-lime">0 XP</div>
+        </div>
+        <div class="p-4 bg-graphite rounded-2xl border border-ash-border text-center">
+          <div class="text-xs text-warm-gray font-bold uppercase">ACTIVE STREAK</div>
+          <div id="profile-streak" class="text-xl font-extrabold text-warm-gold">1 DAY</div>
+        </div>
+        <div class="p-4 bg-graphite rounded-2xl border border-ash-border text-center">
+          <div class="text-xs text-warm-gray font-bold uppercase">LESSONS COMPLETED</div>
+          <div id="profile-lessons" class="text-xl font-extrabold text-perf-orange">0</div>
+        </div>
+        <div class="p-4 bg-graphite rounded-2xl border border-ash-border text-center">
+          <div class="text-xs text-warm-gray font-bold uppercase">UNLOCKED BADGES</div>
+          <div id="profile-badges-count" class="text-xl font-extrabold text-warm-white">1 / 5</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Sport Switcher Section -->
+    <div class="card-surface p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-warm-white flex items-center gap-2">
+          <span>🎯</span>
+          <span>Switch Active Sport Discipline</span>
+        </h3>
+        <span class="text-xs text-warm-gray">Adapts all content instantly</span>
+      </div>
+      
+      <div id="profile-sports-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Badges Showcase Grid -->
+    <div class="card-surface p-6 space-y-4">
+      <h3 class="text-lg font-bold text-warm-white flex items-center gap-2">
+        <span>🏆</span>
+        <span>CleanSport Achievement Badges</span>
+      </h3>
+
+      <div id="badges-showcase-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Reset Profile Danger Zone -->
+    <div class="p-6 bg-graphite-card rounded-3xl border border-ash-border flex items-center justify-between">
+      <div>
+        <div class="font-bold text-warm-white text-sm">Reset Prototype State</div>
+        <div class="text-xs text-warm-gray">Clear local storage and start onboarding fresh.</div>
+      </div>
+      <button id="btn-reset-state" class="btn-secondary py-2.5 px-4 text-xs font-extrabold text-danger-coral border-danger-coral/30 hover:border-danger-coral">
+        RESET DATA
+      </button>
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/profile.js"></script>
+</body>
+</html>

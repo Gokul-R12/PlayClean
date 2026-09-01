@@ -1,0 +1,9 @@
+/* Reusable CleanSport UI Component Styles */
+
+.nav-link {
+  @apply flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold transition-all text-warm-gray hover:text-warm-white hover:bg-graphite-card;
+}
+
+.nav-link-active {
+  @apply bg-perf-orange/15 text-perf-orange border border-perf-orange/30 shadow-sm;
+}

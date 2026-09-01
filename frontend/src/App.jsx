@@ -1,0 +1,66 @@
+import React from 'react';
+import { AppProvider, useApp } from './store/AppContext';
+import { Navbar } from './components/Navbar';
+import { BottomNav } from './components/BottomNav';
+import { OnboardingModal } from './components/OnboardingModal';
+
+import { LandingPageView } from './views/LandingPageView';
+import { AuthView } from './views/AuthView';
+import { AthleteDashboard } from './views/AthleteDashboard';
+import { QuizView } from './views/QuizView';
+import { ScenarioSimulatorView } from './views/ScenarioSimulatorView';
+import { ScannerView } from './views/ScannerView';
+import { SubstanceExplorerView } from './views/SubstanceExplorerView';
+import { LearningMapView } from './views/LearningMapView';
+import { LeaderboardView } from './views/LeaderboardView';
+import { CoachDashboard } from './views/CoachDashboard';
+import { AdminDashboard } from './views/AdminDashboard';
+
+const AppShell = () => {
+  const { currentView, user, goToLogin } = useApp();
+
+  // Step 1: Pre-login views (Landing Page or Auth Page)
+  if (!user.isLoggedIn) {
+    if (currentView === 'auth') {
+      return <AuthView />;
+    }
+    // Default to Landing Page FIRST!
+    return <LandingPageView onGetStarted={goToLogin} />;
+  }
+
+  // Step 2: Post-login application shell
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
+      <Navbar />
+      <main className="max-w-7xl mx-auto px-4 py-6 w-full flex-1">
+        {user.role === 'coach' ? (
+          <CoachDashboard />
+        ) : user.role === 'admin' ? (
+          <AdminDashboard />
+        ) : (
+          <>
+            {currentView === 'dashboard' && <AthleteDashboard />}
+            {currentView === 'quiz' && <QuizView />}
+            {currentView === 'games' && <ScenarioSimulatorView />}
+            {currentView === 'scan' && <ScannerView />}
+            {currentView === 'substances' && <SubstanceExplorerView />}
+            {currentView === 'learn' && <LearningMapView />}
+            {currentView === 'profile' && <LeaderboardView />}
+          </>
+        )}
+      </main>
+      <BottomNav />
+      <OnboardingModal />
+    </div>
+  );
+};
+
+export function App() {
+  return (
+    <AppProvider>
+      <AppShell />
+    </AppProvider>
+  );
+}
+
+export default App;

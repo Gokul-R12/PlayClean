@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Product Risk Scanner</title>
+  <meta name="description" content="Check medications and supplements for WADA prohibited substances.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full space-y-8">
+    
+    <!-- Scanner Header -->
+    <div class="text-center space-y-3 max-w-2xl mx-auto">
+      <span class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+        🔍 ANTI-DOPING RISK CHECKER
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-warm-white">CHECK A PRODUCT OR MEDICATION</h1>
+      <p class="text-warm-gray text-sm">
+        Search brand-name sports supplements or over-the-counter flu remedies to verify WADA prohibited status.
+      </p>
+    </div>
+
+    <!-- Search Input Card -->
+    <div class="card-surface p-6 space-y-4 border-2 border-ash-border">
+      <div class="relative">
+        <input type="text" id="scanner-search-input" placeholder="Search product (e.g. Whey Isolate, Nitro Pre-workout, Cold & Sinus)..." class="w-full bg-graphite border border-ash-border focus:border-perf-orange rounded-2xl px-5 py-4 pl-12 text-warm-white font-medium outline-none transition-colors">
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xl">🔍</span>
+      </div>
+
+      <!-- Quick Search Chips -->
+      <div class="flex flex-wrap items-center gap-2 pt-2">
+        <span class="text-xs text-warm-gray font-bold">Try searching:</span>
+        <button class="chip-btn px-3 py-1 bg-graphite border border-ash-border hover:border-perf-orange rounded-full text-xs font-semibold text-warm-white transition-all">
+          Pure Gold Whey Isolate
+        </button>
+        <button class="chip-btn px-3 py-1 bg-graphite border border-ash-border hover:border-perf-orange rounded-full text-xs font-semibold text-warm-white transition-all">
+          Nitro Extreme Pre-Workout
+        </button>
+        <button class="chip-btn px-3 py-1 bg-graphite border border-ash-border hover:border-perf-orange rounded-full text-xs font-semibold text-warm-white transition-all">
+          Herbal Cold & Sinus
+        </button>
+        <button class="chip-btn px-3 py-1 bg-graphite border border-ash-border hover:border-perf-orange rounded-full text-xs font-semibold text-warm-white transition-all">
+          HydraElectrolyte Salts
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Container -->
+    <div id="scanner-results-container" class="space-y-4">
+      <!-- Injected dynamically -->
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/scanner.js"></script>
+</body>
+</html>

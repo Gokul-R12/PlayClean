@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Interactive Activities</title>
+  <meta name="description" content="Scenario-based anti-doping activities and mini-games for athletes.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full space-y-8">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <a href="/src/pages/dashboard.html" class="text-xs font-bold text-warm-gray hover:text-perf-orange transition-colors">
+        ← BACK TO DASHBOARD
+      </a>
+      <span id="activities-sport-badge" class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+        🏏 CRICKET ACTIVITIES
+      </span>
+    </div>
+
+    <!-- Activity Selector Tabs -->
+    <div id="activity-tabs" class="flex flex-wrap gap-2 p-1.5 bg-graphite-card border border-ash-border rounded-2xl">
+      <!-- Tabs injected dynamically -->
+    </div>
+
+    <!-- Active Activity View Container -->
+    <div id="activity-viewport" class="card-surface p-8 space-y-6 border-2 border-ash-border shadow-card-dark">
+      <!-- Dynamic mini-game rendered here -->
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/activities.js"></script>
+</body>
+</html>

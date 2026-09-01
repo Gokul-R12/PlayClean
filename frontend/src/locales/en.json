@@ -1,0 +1,110 @@
+{
+  "app_name": "PlayClean",
+  "tagline": "Train Hard. Stay Clean.",
+  "slogan": "Learn. Scan. Simulate. Stay Clean.",
+  "nav": {
+    "home": "HOME",
+    "learn": "LEARN",
+    "scan": "SCAN",
+    "games": "GAMES",
+    "profile": "PROFILE",
+    "logout": "LOGOUT",
+    "coach_dashboard": "COACH HUB",
+    "admin_dashboard": "ADMIN HUB"
+  },
+  "disclaimer": {
+    "title": "EDUCATIONAL COMPLIANCE DISCLAIMER",
+    "text": "PlayClean provides educational and compliance support. A medicine scan or substance query result does NOT constitute medical clearance or confirmation of anti-doping safety. Always verify current official NADA/WADA guidance or consult a qualified sports physician.",
+    "got_it": "Got it"
+  },
+  "dashboard": {
+    "player_title": "Player",
+    "level_title": "State Level",
+    "greeting": "Good Morning",
+    "streak_active": "Your clean sport learning streak is active! Keep progressing to level up.",
+    "streak": "Streak",
+    "xp_earned": "XP Earned",
+    "knowledge_score": "Knowledge Score",
+    "daily_quest": "Today's Personalized Quest",
+    "start_quest": "START QUIZ QUEST",
+    "try_scenario": "Try Scenario Simulator",
+    "estimated_time": "Est. 3 min",
+    "reward": "+100 XP",
+    "scanner_title": "Medicine OCR Scanner",
+    "scanner_desc": "Scan cold capsules, pain relievers, or supplement labels against WADA/NADA 2026 database.",
+    "open_scanner": "Open Scanner",
+    "learn_map_title": "Learning Map",
+    "learn_map_desc": "Progress through Anti-Doping Basics, Medicine Safety, TUE rules & DCO testing procedures.",
+    "explore_map": "Explore Map",
+    "substance_title": "Substance Explorer",
+    "substance_desc": "Search 20+ verified prohibited categories, medical uses, and health risks.",
+    "search_db": "Search Database",
+    "knowledge_profile": "Your Knowledge Profile",
+    "knowledge_analysis": "Targeted topic performance analysis",
+    "medicine_safety": "Medicine Safety",
+    "tue_rules": "TUE Rules",
+    "testing_procedures": "Testing Procedures",
+    "prohibited_substances": "Prohibited Substances",
+    "tue_attention": "TUE Knowledge Needs Attention"
+  },
+  "scanner": {
+    "title": "Medicine & Supplement Scanner",
+    "subtitle": "Scan medicine boxes, supplement labels, or search ingredients",
+    "scan_medicine": "SCAN MEDICINE",
+    "scan_supplement": "SCAN SUPPLEMENT",
+    "enter_manually": "ENTER NAME MANUALLY",
+    "camera_preview": "Align packaging or label inside the box",
+    "processing": "Analyzing text & checking WADA database...",
+    "disclaimer_title": "OFFICIAL VERIFICATION REQUIRED",
+    "disclaimer_text": "PlayClean provides educational support. A scan result is not a medical clearance. Always verify with official NADA/WADA guidance or sports doctor.",
+    "verify_wada": "VERIFY ON OFFICIAL WADA / NADA PORTAL",
+    "search_placeholder": "Search by medicine or ingredient (e.g. Coldact, Pseudoephedrine, Salbutamol)...",
+    "search_btn": "SEARCH"
+  },
+  "quiz": {
+    "completed_title": "Quest Completed",
+    "great_job": "Great Job, Champion!",
+    "scored_text": "You scored",
+    "out_of": "out of",
+    "correctly": "questions correctly and earned",
+    "accuracy": "Accuracy",
+    "sport_discipline": "Sport Discipline",
+    "rule_grounding": "Rule Grounding",
+    "try_again": "Try Again",
+    "back_dashboard": "Back to Dashboard",
+    "question": "Question",
+    "submit": "SUBMIT ANSWER",
+    "next": "NEXT QUESTION",
+    "summary": "VIEW SCORE SUMMARY"
+  },
+  "scenario": {
+    "title": "Interactive Scenario Simulator",
+    "subtitle": "Practice real-world anti-doping situations & sample collection workflows",
+    "prompt_label": "Situation Prompt",
+    "decision_label": "What is your decision?",
+    "quality": "Decision Quality",
+    "replay": "Replay Scenario"
+  },
+  "substances": {
+    "title": "Prohibited Substance Explorer",
+    "subtitle": "Search WADA / NADA verified substance database & risk classifications",
+    "search_placeholder": "Search by substance name, brand (e.g. Sudafed, Lasix), or WADA code (S1, S5)...",
+    "category": "Category",
+    "brands": "Common Brand Names",
+    "uses": "Medical Uses",
+    "risks": "Health Risks",
+    "close": "CLOSE DETAILS"
+  },
+  "map": {
+    "title": "Gamified Learning Map",
+    "subtitle": "Complete modules sequentially to level up from Rookie to Clean Sport Leader",
+    "module": "Module"
+  },
+  "leaderboard": {
+    "title": "Clean Sport Leaderboard",
+    "subtitle": "Rankings based primarily on Knowledge Score & secondary XP",
+    "global": "Global",
+    "sport": "Sport",
+    "academy": "Academy"
+  }
+}

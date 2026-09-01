@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Learning Journey</title>
+  <meta name="description" content="Gamified anti-doping learning path for athletes.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full space-y-8">
+    
+    <!-- Journey Header -->
+    <div class="text-center space-y-3 max-w-2xl mx-auto">
+      <span id="learn-sport-badge" class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+        🏏 CRICKET LEARNING JOURNEY
+      </span>
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-warm-white">ANTI-DOPING MISSIONS</h1>
+      <p class="text-warm-gray text-sm sm:text-base">
+        Progress through gamified modules to unlock anti-doping mastery, earn XP, and earn your Clean Sport Champion badge.
+      </p>
+    </div>
+
+    <!-- Gamified Learning Roadmap Nodes -->
+    <div id="learning-path-container" class="space-y-6 relative before:absolute before:left-8 sm:before:left-1/2 before:top-4 before:bottom-4 before:w-1 before:bg-ash-border">
+      <!-- Injected dynamically by learning.js -->
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/learning.js"></script>
+</body>
+</html>

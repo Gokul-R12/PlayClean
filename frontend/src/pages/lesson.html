@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanSport — Lesson Module</title>
+  <meta name="description" content="Anti-doping educational module tailored to your sport.">
+  <link rel="stylesheet" href="/src/css/main.css">
+</head>
+<body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
+
+  <div id="navbar-container"></div>
+
+  <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full space-y-8">
+    
+    <!-- Top Nav Back Link -->
+    <div>
+      <a href="/src/pages/learn.html" class="inline-flex items-center gap-2 text-xs font-bold text-warm-gray hover:text-perf-orange transition-colors">
+        <span>← BACK TO LEARNING JOURNEY</span>
+      </a>
+    </div>
+
+    <!-- Lesson Header -->
+    <div class="card-surface p-8 space-y-4 border-l-4 border-l-perf-orange relative overflow-hidden">
+      <div class="flex items-center justify-between">
+        <span id="lesson-category" class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+          ETHICS & RULES
+        </span>
+        <span id="lesson-duration" class="text-xs text-warm-gray font-bold">⏱️ 5 MIN READ</span>
+      </div>
+
+      <h1 id="lesson-title" class="text-3xl sm:text-4xl font-extrabold text-warm-white">The Clean Sport Foundation</h1>
+
+      <div id="lesson-sport-context" class="flex items-center gap-2 text-xs font-bold text-athletic-lime bg-graphite px-4 py-2 rounded-xl border border-ash-border">
+        <span>🏏</span>
+        <span>Personalized for Cricket Athletes</span>
+      </div>
+    </div>
+
+    <!-- Lesson Content Sections -->
+    <div id="lesson-sections-container" class="space-y-6">
+      <!-- Injected dynamically -->
+    </div>
+
+    <!-- Key Takeaway Card -->
+    <div class="card-surface p-6 bg-gradient-to-br from-graphite-card via-graphite to-graphite-card border-2 border-perf-orange/50 shadow-orange-glow space-y-3">
+      <div class="flex items-center gap-2 text-perf-orange font-extrabold text-sm uppercase tracking-wider">
+        <span>💡</span>
+        <span>KEY LESSON TAKEAWAY</span>
+      </div>
+      <p id="lesson-takeaway" class="text-warm-white text-base font-semibold leading-relaxed">
+        Loading takeaway...
+      </p>
+    </div>
+
+    <!-- Footer Action Buttons: Complete Lesson & Take Quiz -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 bg-graphite-card border border-ash-border rounded-3xl">
+      <div>
+        <div class="text-xs text-warm-gray font-bold uppercase">MODULE REWARD</div>
+        <div class="text-lg font-extrabold text-athletic-lime flex items-center gap-1">
+          <span>⚡</span>
+          <span id="lesson-xp-reward">+100 XP</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 w-full sm:w-auto">
+        <button id="btn-complete-lesson" class="btn-secondary w-full sm:w-auto py-3.5 px-6 font-extrabold text-sm">
+          <span>MARK COMPLETED</span>
+          <span>✓</span>
+        </button>
+        <a id="btn-start-quiz" href="/src/pages/quiz.html" class="btn-primary w-full sm:w-auto py-3.5 px-8 font-extrabold text-sm shadow-orange-glow">
+          <span>TAKE SPORT QUIZ</span>
+          <span>⚡</span>
+        </a>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module" src="/src/js/main.js"></script>
+  <script type="module" src="/src/js/features/lesson.js"></script>
+</body>
+</html>
