@@ -2,15 +2,25 @@ import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
 import { getLocalizedText } from '../data/sportSpecificContent';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw } from 'lucide-react';
+import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, ArrowLeft } from 'lucide-react';
 
 export const QuizView = () => {
-  const { user, addXp, setCurrentView, activeSportContent, t, language } = useApp();
+  const { user, addXp, setCurrentView, activeSportContent, t, language, recordQuizResult } = useApp();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [score, setScore] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+
+  const handleBackToChallenges = () => {
+    // If the player has already selected an answer but has NOT submitted it, prompt confirmation
+    if (selectedOption !== null && !isSubmitted) {
+      setShowLeaveConfirm(true);
+      return;
+    }
+    setCurrentView('games');
+  };
 
   const rawQuestions = activeSportContent.quizzes && activeSportContent.quizzes.length > 0 ? activeSportContent.quizzes : [
     {
@@ -78,6 +88,12 @@ export const QuizView = () => {
       setScore(prev => prev + 1);
       addXp(currentRawQ.xp || 100);
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+    }
+    // Record the result in the history (id, topic, isCorrect, difficulty)
+    if (recordQuizResult) {
+      // get string topic for history recording if it is an object
+      const topicStr = typeof currentRawQ.topic === 'object' ? (currentRawQ.topic.en || currentRawQ.topic.ta || Object.values(currentRawQ.topic)[0]) : currentRawQ.topic;
+      recordQuizResult(currentRawQ.id, topicStr, selectedOption === currentRawQ.correctIndex, 'MEDIUM');
     }
   };
 
@@ -152,6 +168,19 @@ export const QuizView = () => {
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-24 md:pb-8">
       
+      {/* In-App Back to Challenges Button */}
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={handleBackToChallenges}
+          aria-label="Back to Challenges"
+          className="group inline-flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-slate-100 transition-colors duration-200 py-1.5 focus:outline-none focus:ring-1 focus:ring-slate-500 rounded-lg cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1 stroke-[2.5]" />
+          <span>Back to Challenges</span>
+        </button>
+      </div>
+
       {/* Header Progress */}
       <div className="flex items-center justify-between">
         <div>
@@ -248,6 +277,40 @@ export const QuizView = () => {
           </div>
         )}
       </div>
+
+      {/* Leave Challenge Confirmation Modal */}
+      {showLeaveConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-xl">
+              ⚠️
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white font-outfit">Leave this challenge?</h3>
+              <p className="text-xs text-slate-400 mt-1">You haven't submitted your answer yet.</p>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowLeaveConfirm(false)}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold transition-colors border border-slate-700 cursor-pointer"
+              >
+                STAY
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLeaveConfirm(false);
+                  setCurrentView('games');
+                }}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 hover:text-rose-100 text-xs font-bold transition-colors border border-rose-800/80 cursor-pointer"
+              >
+                LEAVE
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

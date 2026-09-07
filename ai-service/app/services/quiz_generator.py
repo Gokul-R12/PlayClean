@@ -47,6 +47,19 @@ def generate_personalized_question(sport: str, athlete_level: str, weak_topic: s
             "correct_index": 1,
             "explanation": "Inhaled Salbutamol is permitted up to 1600 micrograms per 24 hours (not exceeding 600 mcg over 8 hours). Higher doses or non-inhalation routes require a Therapeutic Use Exemption.",
             "xp": 110
+        },
+        "Football": {
+            "topic": "Matchday Medication",
+            "question": "A football player takes an over-the-counter nasal decongestant containing Pseudoephedrine 2 hours before kick-off. What is the anti-doping risk?",
+            "options": [
+                "No risk",
+                "Pseudoephedrine is prohibited In-Competition when urinary threshold exceeds 150 µg/mL",
+                "Allowed if taken with an energy drink",
+                "Allowed if approved by team captain"
+            ],
+            "correct_index": 1,
+            "explanation": "Pseudoephedrine is a specified stimulant (S6) prohibited In-Competition.",
+            "xp": 100
         }
     }
 

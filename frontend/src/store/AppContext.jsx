@@ -30,6 +30,9 @@ export const AppProvider = ({ children }) => {
     xp: savedUser?.xp || 2450,
     streak: savedUser?.streak || 7,
     knowledgeScore: savedUser?.knowledgeScore || 84,
+    weakTopics: savedUser?.weakTopics || ['Supplement Safety'],
+    quizHistory: savedUser?.quizHistory || {},
+    answeredQuestionIds: savedUser?.answeredQuestionIds || [],
     isLoggedIn: false // ALWAYS start logged out so Landing Page displays first!
   });
 
@@ -135,7 +138,40 @@ export const AppProvider = ({ children }) => {
     else setCurrentView('dashboard');
   };
 
-  const activeSportContent = getSportContent(user.sport || 'Football');
+  const recordQuizResult = (questionId, topic, isCorrect, difficulty) => {
+    setUser(prev => {
+      const newHistory = { ...prev.quizHistory };
+      if (!newHistory[topic]) {
+        newHistory[topic] = { total: 0, correct: 0 };
+      }
+      newHistory[topic].total += 1;
+      if (isCorrect) newHistory[topic].correct += 1;
+
+      // Basic weak topic recalculation
+      const topicScores = Object.entries(newHistory).map(([t, stats]) => ({
+        topic: t,
+        score: stats.correct / stats.total
+      })).sort((a, b) => a.score - b.score);
+
+      const weakTopics = topicScores.length > 0 && topicScores[0].score < 0.8 
+        ? [topicScores[0].topic] 
+        : prev.weakTopics;
+
+      const newAnsweredIds = [...prev.answeredQuestionIds, questionId];
+
+      const updated = {
+        ...prev,
+        quizHistory: newHistory,
+        weakTopics: weakTopics,
+        answeredQuestionIds: newAnsweredIds
+      };
+      
+      localStorage.setItem('playclean_user', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const activeSportContent = getSportContent(user);
 
   return (
     <AppContext.Provider value={{
@@ -153,7 +189,8 @@ export const AppProvider = ({ children }) => {
       syncStatus,
       addXp,
       switchRole,
-      activeSportContent
+      activeSportContent,
+      recordQuizResult
     }}>
       {children}
     </AppContext.Provider>

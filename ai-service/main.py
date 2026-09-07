@@ -1,17 +1,52 @@
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from typing import Optional, Dict, Any
+from pydantic import BaseModel, Field
+from typing import Optional, Dict, Any, List
 
 from app.services.quiz_generator import generate_personalized_question
 from app.services.gap_analyzer import analyze_knowledge_gaps
 from app.rag.wada_knowledge_base import retrieve_grounded_context
+from app.rag.retriever import SemanticRetriever
+from app.rag.rag_service import RAGService
+from app.rag.vector_store import VectorStore
+from app.rag.registry import IngestionRegistry
 
 app = FastAPI(
     title="PlayClean AI Service",
-    description="Grounded RAG Anti-Doping Quiz, Scenario, and Knowledge Gap Recommendation Engine",
+    description="Grounded RAG Anti-Doping Quiz, Scenario, and Knowledge Engine",
     version="1.0.0"
 )
+
+# Shared RAG singletons
+_retriever: Optional[SemanticRetriever] = None
+_rag_service: Optional[RAGService] = None
+_vector_store: Optional[VectorStore] = None
+_registry: Optional[IngestionRegistry] = None
+
+def get_retriever() -> SemanticRetriever:
+    global _retriever
+    if _retriever is None:
+        _retriever = SemanticRetriever()
+    return _retriever
+
+def get_rag_service() -> RAGService:
+    global _rag_service
+    if _rag_service is None:
+        _rag_service = RAGService(retriever=get_retriever())
+    return _rag_service
+
+def get_vector_store() -> VectorStore:
+    global _vector_store
+    if _vector_store is None:
+        _vector_store = VectorStore()
+    return _vector_store
+
+def get_registry() -> IngestionRegistry:
+    global _registry
+    if _registry is None:
+        _registry = IngestionRegistry()
+    return _registry
+
 
 class QuizGenRequest(BaseModel):
     sport: str = "Athletics"
@@ -26,14 +61,91 @@ class GapAnalysisRequest(BaseModel):
     testing: int = 75
     prohibited_substances: int = 65
 
+class KnowledgeSearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, description="Search query")
+    top_k: int = Field(default=5, ge=1, le=20, description="Max passages to return")
+    min_score: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Minimum similarity threshold")
+
+class AIAskRequest(BaseModel):
+    question: str = Field(..., min_length=1, description="Athlete anti-doping question")
+    top_k: int = Field(default=5, ge=1, le=20)
+    min_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+
+
 @app.get("/")
 def read_root():
+    vs = get_vector_store()
+    stats = vs.get_stats()
     return {
         "status": "ONLINE",
         "service": "PlayClean AI Engine",
         "grounding": "WADA/NADA International Standard 2026",
-        "version": "1.0.0"
+        "version": "1.0.0",
+        "knowledge_base": {
+            "total_chunks": stats["total_chunks"],
+            "total_documents": stats["total_documents"],
+            "documents": stats["documents"]
+        }
     }
+
+# ==========================================
+# RAG KNOWLEDGE ENDPOINTS
+# ==========================================
+
+@app.post("/api/knowledge/search")
+def search_knowledge(req: KnowledgeSearchRequest):
+    """
+    Semantic vector search against official NADA India knowledge base.
+    Returns ranked passages with document and page metadata.
+    """
+    try:
+        retriever = get_retriever()
+        results = retriever.retrieve(
+            query=req.query,
+            top_k=req.top_k,
+            min_score=req.min_score
+        )
+        return {
+            "query": req.query,
+            "results": results
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Knowledge search failed: {str(e)}")
+
+@app.post("/api/ai/ask")
+def ask_grounded_ai(req: AIAskRequest):
+    """
+    Grounded anti-doping question answering using official NADA India knowledge.
+    Strictly refuses to answer or fabricate if retrieved knowledge is insufficient.
+    """
+    try:
+        rag = get_rag_service()
+        response = rag.answer_question(
+            question=req.question,
+            top_k=req.top_k,
+            min_score=req.min_score
+        )
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"AI QA failed: {str(e)}")
+
+@app.get("/api/knowledge/stats")
+def knowledge_stats():
+    """Returns vector store and ingestion registry statistics."""
+    try:
+        vs = get_vector_store()
+        reg = get_registry()
+        return {
+            "success": True,
+            "vector_store": vs.get_stats(),
+            "registry": reg.get_summary()
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch stats: {str(e)}")
+
+# ==========================================
+# EXISTING SERVICES (PRESERVED)
+# ==========================================
 
 @app.post("/api/ai/generate-quiz")
 def generate_quiz(req: QuizGenRequest):
@@ -63,3 +175,4 @@ def grounded_facts(topic: str = "Strict Liability", sport: str = "Athletics"):
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+

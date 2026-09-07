@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "created_at": "2026-09-02T18:13:00.285473+00:00",
+  "last_updated": "2026-09-02T18:15:00.888968+00:00",
+  "documents": {
+    "nada_india_athletes_guide_2026.pdf": {
+      "filename": "nada_india_athletes_guide_2026.pdf",
+      "file_hash": "5f6662366a402f8a2a7a693f978838646174d0a9a26ffdb51685294cbff48d2f",
+      "total_pages": 5,
+      "chunk_count": 5,
+      "chunk_ids": [
+        "5f666236_p1_c0",
+        "5f666236_p2_c0",
+        "5f666236_p3_c0",
+        "5f666236_p4_c0",
+        "5f666236_p5_c0"
+      ],
+      "first_ingested": "2026-09-02T18:13:30.260460+00:00",
+      "last_ingested": "2026-09-02T18:15:00.888950+00:00",
+      "status": "INGESTED",
+      "metadata": {
+        "title": "NADA India Athlete Anti-Doping Guide 2026",
+        "author": "National Anti-Doping Agency India",
+        "subject": "Anti-Doping Rules, Strict Liability, TUE, Testing and Supplements",
+        "keywords": "NADA, WADA, Strict Liability, TUE, Prohibited List, Testing, Supplements",
+        "creator": "NADA India Educational Directorate",
+        "creation_date": "",
+        "mod_date": "",
+        "total_pages": 5,
+        "source": "NADA India",
+        "document": "nada_india_athletes_guide_2026.pdf"
+      }
+    }
+  }
+}

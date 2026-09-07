@@ -120,7 +120,12 @@ export const AthleteDashboard = () => {
         <h3 className="text-2xl font-bold text-white mb-2 font-outfit">
           {questTitle}
         </h3>
-        <p className="text-sm text-slate-300 mb-6 leading-relaxed">
+        {dailyQuest.recommendationReason && (
+          <p className="text-xs font-bold text-emerald-400 mb-2 border border-emerald-900/50 bg-emerald-950/30 p-2 rounded-lg inline-block">
+            Why this quest? "{dailyQuest.recommendationReason}"
+          </p>
+        )}
+        <p className="text-sm text-slate-300 mb-6 leading-relaxed mt-2">
           {questScenario}
         </p>
 
