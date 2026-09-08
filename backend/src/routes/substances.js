@@ -1,34 +1,32 @@
 import express from 'express';
-import { db } from '../db.js';
+import { repository } from '../db/repository.js';
 
 const router = express.Router();
 
 // Get all substances or search
-router.get('/', (req, res) => {
-  const { category, search } = req.query;
-  let results = db.substances;
-
-  if (category) {
-    results = results.filter(s => s.category.toLowerCase().includes(category.toLowerCase()));
+router.get('/', async (req, res) => {
+  try {
+    const { category, search } = req.query;
+    const results = await repository.substances.getAll({ category, search });
+    res.json({ success: true, substances: results });
+  } catch (error) {
+    console.error('Get substances error:', error);
+    res.status(500).json({ success: false, message: error.message });
   }
-
-  if (search) {
-    const q = search.toLowerCase();
-    results = results.filter(s =>
-      s.name.toLowerCase().includes(q) ||
-      s.category.toLowerCase().includes(q) ||
-      (s.common_brand_names && s.common_brand_names.toLowerCase().includes(q))
-    );
-  }
-
-  res.json({ success: true, substances: results });
 });
 
 // Get substance by ID
-router.get('/:id', (req, res) => {
-  const substance = db.substances.find(s => s.id === req.params.id);
-  if (!substance) return res.status(404).json({ success: false, message: 'Substance not found' });
-  res.json({ success: true, substance });
+router.get('/:id', async (req, res) => {
+  try {
+    const substance = await repository.substances.findById(req.params.id);
+    if (!substance) {
+      return res.status(404).json({ success: false, message: 'Substance not found' });
+    }
+    res.json({ success: true, substance });
+  } catch (error) {
+    console.error('Get substance by id error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
 });
 
 export default router;

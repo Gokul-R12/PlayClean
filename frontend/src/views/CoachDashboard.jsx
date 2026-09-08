@@ -1,10 +1,39 @@
-import React, { useState } from 'react';
-import { ShieldCheck, AlertTriangle, Users, BookOpen, TrendingUp, Search, Eye, Bell, Send } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ShieldCheck, AlertTriangle, Users, BookOpen, TrendingUp, Search, Eye, Bell, Send, RefreshCw } from 'lucide-react';
+import apiService from '../services/api';
 
 export const CoachDashboard = () => {
   const [selectedAthlete, setSelectedAthlete] = useState(null);
+  const [academyData, setAcademyData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const academyStats = {
+  useEffect(() => {
+    let isMounted = true;
+    apiService.coach.getDashboard()
+      .then(res => {
+        if (isMounted && res && res.success && res.academy) {
+          setAcademyData(res.academy);
+        }
+      })
+      .catch(err => {
+        console.warn('Coach dashboard fetch error:', err.message);
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+
+    return () => { isMounted = false; };
+  }, []);
+
+  const academyStats = academyData ? {
+    name: academyData.name || 'National Sports Academy',
+    code: academyData.code || 'NSA-IND-01',
+    complianceScore: academyData.compliance_score ?? 84,
+    totalAthletes: academyData.total_athletes ?? 12,
+    activeAthletes: academyData.active_athletes ?? 12,
+    completionRate: academyData.completion_rate ?? 88,
+    avgTueScore: academyData.avg_tue_score ?? 56
+  } : {
     name: 'National Sports Academy',
     code: 'NSA-IND-01',
     complianceScore: 84,
@@ -14,18 +43,37 @@ export const CoachDashboard = () => {
     avgTueScore: 56
   };
 
-  const riskAlerts = [
-    { id: 1, title: '5 Athletes have low TUE knowledge (<60%)', level: 'HIGH', desc: 'Athletes in Athletics and Weightlifting require Therapeutic Use Exemption refresher before State trials.' },
-    { id: 2, title: 'OTC Cold Medicine Usage Alert', level: 'MEDIUM', desc: 'Flu season active. Send reminder regarding Pseudoephedrine in-competition prohibition.' }
-  ];
+  const riskAlerts = (academyData && academyData.risk_alerts && academyData.risk_alerts.length > 0)
+    ? academyData.risk_alerts.map((a, i) => ({
+        id: a.id || i,
+        title: a.title,
+        level: a.severity || 'MEDIUM',
+        desc: a.message || a.desc
+      }))
+    : [
+        { id: 1, title: '5 Athletes have low TUE knowledge (<60%)', level: 'HIGH', desc: 'Athletes in Athletics and Weightlifting require Therapeutic Use Exemption refresher before State trials.' },
+        { id: 2, title: 'OTC Cold Medicine Usage Alert', level: 'MEDIUM', desc: 'Flu season active. Send reminder regarding Pseudoephedrine in-competition prohibition.' }
+      ];
 
-  const squadAthletes = [
-    { id: '1', name: 'Aarav Kumar', sport: 'Athletics', level: 'State', score: 84, tueScore: 54, streak: 7, risk: 'TUE Risk', status: 'Active' },
-    { id: '2', name: 'Priya Sharma', sport: 'Weightlifting', level: 'National', score: 78, tueScore: 80, streak: 5, risk: 'Low Risk', status: 'Active' },
-    { id: '3', name: 'Karthik Raja', sport: 'Football', level: 'District', score: 69, tueScore: 45, streak: 3, risk: 'High Risk', status: 'Active' },
-    { id: '4', name: 'Rahul Nair', sport: 'Swimming', level: 'International', score: 93, tueScore: 90, streak: 14, risk: 'Low Risk', status: 'Active' },
-    { id: '5', name: 'Sneha Patel', sport: 'Cricket', level: 'School', score: 55, tueScore: 40, streak: 2, risk: 'High Risk', status: 'Active' }
-  ];
+  const squadAthletes = (academyData && academyData.athletes && academyData.athletes.length > 0)
+    ? academyData.athletes.map((ath, idx) => ({
+        id: ath.user_id || idx,
+        name: ath.name || 'Athlete',
+        sport: ath.sport || 'Athletics',
+        level: ath.level || 'State',
+        score: ath.knowledge_score ?? 70,
+        tueScore: ath.tue_score ?? 60,
+        streak: ath.streak ?? 1,
+        risk: ath.risk_indicator || (ath.knowledge_score < 70 ? 'High Risk' : ath.tue_score < 60 ? 'TUE Risk' : 'Low Risk'),
+        status: 'Active'
+      }))
+    : [
+        { id: '1', name: 'Aarav Kumar', sport: 'Athletics', level: 'State', score: 84, tueScore: 54, streak: 7, risk: 'TUE Risk', status: 'Active' },
+        { id: '2', name: 'Priya Sharma', sport: 'Weightlifting', level: 'National', score: 78, tueScore: 80, streak: 5, risk: 'Low Risk', status: 'Active' },
+        { id: '3', name: 'Karthik Raja', sport: 'Football', level: 'District', score: 69, tueScore: 45, streak: 3, risk: 'High Risk', status: 'Active' },
+        { id: '4', name: 'Rahul Nair', sport: 'Swimming', level: 'International', score: 93, tueScore: 90, streak: 14, risk: 'Low Risk', status: 'Active' },
+        { id: '5', name: 'Sneha Patel', sport: 'Cricket', level: 'School', score: 55, tueScore: 40, streak: 2, risk: 'High Risk', status: 'Active' }
+      ];
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-24 md:pb-8">

@@ -186,7 +186,9 @@ class TestPlayCleanKnowledgeEngine(unittest.TestCase):
         """Test 12: Ingestion skips unchanged files with deterministic hash."""
         registry = IngestionRegistry()
         extractor = PDFExtractor()
-        pdf_file = list(PDFS_DIR.glob("*.pdf"))[0]
+        registered_docs = registry.get_all_registered_filenames()
+        self.assertGreater(len(registered_docs), 0, "No documents registered in ingestion registry")
+        pdf_file = PDFS_DIR / registered_docs[0]
         file_hash = extractor.calculate_file_hash(pdf_file)
 
         # File is already ingested
@@ -196,7 +198,9 @@ class TestPlayCleanKnowledgeEngine(unittest.TestCase):
         """Test 13: Ingestion detects hash change when document content changes."""
         registry = IngestionRegistry()
         fake_hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-        pdf_file = list(PDFS_DIR.glob("*.pdf"))[0]
+        registered_docs = registry.get_all_registered_filenames()
+        self.assertGreater(len(registered_docs), 0, "No documents registered in ingestion registry")
+        pdf_file = PDFS_DIR / registered_docs[0]
 
         # Different hash should trigger re-ingest
         self.assertFalse(registry.is_document_unchanged(pdf_file.name, fake_hash))

@@ -1,8 +1,8 @@
 import React from 'react';
 import { useApp } from '../store/AppContext';
-import { Shield, Languages, Wifi, WifiOff, RefreshCw, Award, Flame, LogOut } from 'lucide-react';
+import { Shield, Languages, Wifi, WifiOff, RefreshCw, Award, Flame, LogOut, Sparkles } from 'lucide-react';
 
-export const Navbar = () => {
+export const Navbar = ({ onOpenAiModal }) => {
   const { user, logoutUser, language, changeLanguage, syncStatus, setCurrentView, t } = useApp();
 
   return (
@@ -55,6 +55,15 @@ export const Navbar = () => {
               </div>
             </div>
           )}
+
+          {/* Ask AI Trigger Button */}
+          <button
+            onClick={onOpenAiModal}
+            className="flex items-center space-x-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 hover:from-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs px-3 py-1.5 rounded-xl shadow transition-all hover:scale-105 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">Ask AI</span>
+          </button>
 
           {/* Language Selector */}
           <div className="flex items-center space-x-1 bg-slate-800/90 rounded-xl p-1 border border-slate-700/60">

@@ -1,20 +1,146 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../store/AppContext';
 import { getLocalizedText } from '../data/sportSpecificContent';
+import apiService from '../services/api';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, ArrowLeft, RefreshCw, Sparkles } from 'lucide-react';
 
 export const QuizView = () => {
-  const { user, addXp, setCurrentView, activeSportContent, t, language, recordQuizResult } = useApp();
+  const { user, addXp, setCurrentView, activeSportContent, t, language, recordQuizResult, updateAthleteStats } = useApp();
+  const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [score, setScore] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [submissionFeedback, setSubmissionFeedback] = useState(null);
+  const [isGeneratingAiQ, setIsGeneratingAiQ] = useState(false);
+  const [aiGenError, setAiGenError] = useState('');
+
+  const handleGenerateAiQuestion = async () => {
+    setIsGeneratingAiQ(true);
+    setAiGenError('');
+    try {
+      const res = await apiService.ai.generateQuiz({
+        sport: user.sport,
+        athlete_level: user.athleteLevel || 'State',
+        weak_topic: user.weakTopics?.[0] || 'Medicine Safety',
+        difficulty: 'MEDIUM'
+      });
+
+      if (res && res.success && res.quiz) {
+        const generated = {
+          id: res.quiz.id || `q-ai-${Date.now()}`,
+          topic: res.quiz.topic || 'AI Personalized Challenge',
+          question: res.quiz.question,
+          options: res.quiz.options,
+          correctIndex: res.quiz.correct_index ?? 0,
+          explanation: res.quiz.explanation,
+          xp: 150
+        };
+        setQuestions(prev => [...prev, generated]);
+        setCurrentIndex(rawQuestions.length);
+        setSelectedOption(null);
+        setIsSubmitted(false);
+        setSubmissionFeedback(null);
+        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
+      } else {
+        setAiGenError('AI question generator unavailable right now.');
+      }
+    } catch (err) {
+      setAiGenError('Could not generate AI question (Service offline).');
+    } finally {
+      setIsGeneratingAiQ(false);
+    }
+  };
+
+  // Load questions from backend API or fallback to local sport-specific questions
+  useEffect(() => {
+    let isMounted = true;
+
+    apiService.quizzes.getQuestions()
+      .then(res => {
+        if (isMounted && res && res.success && Array.isArray(res.questions) && res.questions.length > 0) {
+          const formatted = res.questions.map(q => ({
+            id: q.id,
+            topic: q.topic,
+            question: q.question_text,
+            options: q.options_json,
+            correctIndex: q.correct_option_index,
+            explanation: q.explanation,
+            xp: q.xp_reward || 100
+          }));
+          setQuestions(formatted);
+        } else if (isMounted) {
+          useFallbackQuestions();
+        }
+      })
+      .catch(err => {
+        console.warn('Could not fetch quiz questions from server, using local curriculum:', err.message);
+        if (isMounted) useFallbackQuestions();
+      });
+
+    function useFallbackQuestions() {
+      const fallback = activeSportContent.quizzes && activeSportContent.quizzes.length > 0 ? activeSportContent.quizzes : [
+        {
+          id: 'q-generic-1',
+          topic: 'Medicine Safety',
+          question: {
+            en: `As a ${user.sport} athlete, you develop a cold before competition and find a decongestant capsule at home. What should you do first?`,
+            ta: `சளி பிடித்தால் மருந்து சாப்பிடும் முன் என்ன செய்ய வேண்டும்?`,
+            hi: `प्रतियोगिता से पहले सर्दी होने पर दवा लेने से पहले आपको क्या करना चाहिए?`,
+            ml: `ജലദോഷമുണ്ടായാൽ മരുന്ന് കഴിക്കുന്നതിന് മുമ്പ് എന്ത് ചെയ്യണം?`
+          },
+          options: {
+            en: ['Take it immediately', 'Verify active ingredients against official WADA/NADA list', 'Ask a friend', 'Double the dose'],
+            ta: ['உடனடியாக சாப்பிட வேண்டும்', 'WADA பட்டியலில் மூலப்பொருள்களை சரிபார்க்கவும்', 'நண்பரிடம் கேட்கவும்', 'இரண்டு மடங்கு சாப்பிட வேண்டும்'],
+            hi: ['इसे तुरंत लें', 'WADA सूची के अनुसार सक्रिय अवयवों का सत्यापन करें', 'मित्र से पूछें', 'खुराक दोगुनी करें'],
+            ml: ['ഉടൻ കഴിക്കുക', 'WADA ലിസ്റ്റിൽ പരിശോധിക്കുക', 'സുഹൃത്തിനോട് ചോദിക്കുക', 'ഇരട്ടി കഴിക്കുക']
+          },
+          correctIndex: 1,
+          explanation: {
+            en: 'Over-the-counter cold medicines often contain Pseudoephedrine or Phenylephrine, which can trigger anti-doping violations in competition.',
+            ta: 'சளி மருந்துகளில் தடைசெய்யப்பட்ட பொருட்கள் இருக்கலாம், எனவே சரிபார்ப்பது அவசியம்.',
+            hi: 'सर्दी की दवाओं में प्रतिबंधित पदार्थ हो सकते हैं, इसलिए सत्यापन आवश्यक है।',
+            ml: 'മരുന്നുകളിൽ നിരോധിത ഘടകങ്ങൾ ഉണ്ടാകാം, അതിനാൽ പരിശോധന അത്യാവശ്യമാണ്.'
+          },
+          xp: 100
+        }
+      ];
+      setQuestions(fallback);
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeSportContent, user.sport]);
+
+  const rawQuestions = questions.length > 0 ? questions : (activeSportContent.quizzes || []);
+  const currentRawQ = rawQuestions[currentIndex] || {};
+
+  // Extract localized content for the active language
+  const questionText = typeof currentRawQ.question === 'object'
+    ? (getLocalizedText(currentRawQ.question, '', language) || currentRawQ.question.en || Object.values(currentRawQ.question)[0])
+    : (currentRawQ.question || 'Question');
+
+  const topicText = typeof currentRawQ.topic === 'object'
+    ? (getLocalizedText(currentRawQ.topic, '', language) || currentRawQ.topic.en || Object.values(currentRawQ.topic)[0])
+    : (currentRawQ.topic || 'Rules');
+
+  const explanationText = submissionFeedback?.explanation || (
+    typeof currentRawQ.explanation === 'object'
+      ? (getLocalizedText(currentRawQ.explanation, '', language) || currentRawQ.explanation.en || Object.values(currentRawQ.explanation)[0])
+      : (currentRawQ.explanation || 'Always verify active ingredients with official resources.')
+  );
+  
+  let optionsArray = currentRawQ.options || [];
+  if (typeof optionsArray === 'object' && !Array.isArray(optionsArray)) {
+    optionsArray = optionsArray[language] || optionsArray['en'] || Object.values(optionsArray)[0] || [];
+  }
 
   const handleBackToChallenges = () => {
-    // If the player has already selected an answer but has NOT submitted it, prompt confirmation
     if (selectedOption !== null && !isSubmitted) {
       setShowLeaveConfirm(true);
       return;
@@ -22,78 +148,71 @@ export const QuizView = () => {
     setCurrentView('games');
   };
 
-  const rawQuestions = activeSportContent.quizzes && activeSportContent.quizzes.length > 0 ? activeSportContent.quizzes : [
-    {
-      id: 'q-generic-1',
-      topic: 'Medicine Safety',
-      question: {
-        en: `As a ${user.sport} athlete, you develop a cold before competition and find a decongestant capsule at home. What should you do first?`,
-        ta: `சளி பிடித்தால் மருந்து சாப்பிடும் முன் என்ன செய்ய வேண்டும்?`,
-        hi: `प्रतियोगिता से पहले सर्दी होने पर दवा लेने से पहले आपको क्या करना चाहिए?`,
-        ml: `ജലദോഷമുണ്ടായാൽ മരുന്ന് കഴിക്കുന്നതിന് മുമ്പ് എന്ത് ചെയ്യണം?`
-      },
-      options: {
-        en: [
-          'Take it immediately',
-          'Verify active ingredients against official WADA/NADA list',
-          'Ask a friend',
-          'Double the dose'
-        ],
-        ta: [
-          'உடனடியாக சாப்பிட வேண்டும்',
-          'WADA பட்டியலில் மூலப்பொருள்களை சரிபார்க்கவும்',
-          'நண்பரிடம் கேட்கவும்',
-          'இரண்டு மடங்கு சாப்பிட வேண்டும்'
-        ],
-        hi: [
-          'इसे तुरंत लें',
-          'WADA सूची के अनुसार सक्रिय अवयवों का सत्यापन करें',
-          'मित्र से पूछें',
-          'खुराक दोगुनी करें'
-        ],
-        ml: [
-          'ഉടൻ കഴിക്കുക',
-          'WADA ലിസ്റ്റിൽ പരിശോധിക്കുക',
-          'സുഹൃത്തിനോട് ചോദിക്കുക',
-          'ഇരട്ടി കഴിക്കുക'
-        ]
-      },
-      correctIndex: 1,
-      explanation: {
-        en: 'Over-the-counter cold medicines often contain Pseudoephedrine or Phenylephrine, which can trigger anti-doping violations in competition.',
-        ta: 'சளி மருந்துகளில் தடைசெய்யப்பட்ட பொருட்கள் இருக்கலாம், எனவே சரிபார்ப்பது அவசியம்.',
-        hi: 'सर्दी की दवाओं में प्रतिबंधित पदार्थ हो सकते हैं, इसलिए सत्यापन आवश्यक है।',
-        ml: 'മരുന്നുകളിൽ നിരോധിത ഘടകങ്ങൾ ഉണ്ടാകാം, അതിനാൽ പരിശോധന അത്യാവശ്യമാണ്.'
-      },
-      xp: 100
-    }
-  ];
+  const handleSubmitOption = async () => {
+    if (selectedOption === null || isSubmitting) return;
 
-  const currentRawQ = rawQuestions[currentIndex];
+    setIsSubmitting(true);
+    let isCorrect = selectedOption === currentRawQ.correctIndex;
+    let xpEarned = isCorrect ? (currentRawQ.xp || 100) : 10;
 
-  // Extract localized content for the active language
-  const questionText = getLocalizedText(currentRawQ.question, '', language) || currentRawQ.question.en || currentRawQ.question;
-  const topicText = getLocalizedText(currentRawQ.topic, '', language) || currentRawQ.topic.en || currentRawQ.topic;
-  const explanationText = getLocalizedText(currentRawQ.explanation, '', language) || currentRawQ.explanation.en || currentRawQ.explanation;
-  
-  let optionsArray = currentRawQ.options;
-  if (typeof optionsArray === 'object' && !Array.isArray(optionsArray)) {
-    optionsArray = optionsArray[language] || optionsArray['en'] || Object.values(optionsArray)[0];
-  }
+    const questionData = {
+      id: currentRawQ.id,
+      topic: typeof currentRawQ.topic === 'object' ? (currentRawQ.topic.en || Object.values(currentRawQ.topic)[0]) : (currentRawQ.topic || 'General Anti-Doping'),
+      question: typeof currentRawQ.question === 'object' ? (currentRawQ.question.en || Object.values(currentRawQ.question)[0]) : currentRawQ.question,
+      options_json: Array.isArray(optionsArray) ? optionsArray : ['Option A', 'Option B', 'Option C', 'Option D'],
+      correct_option_index: currentRawQ.correctIndex ?? 0,
+      explanation: typeof currentRawQ.explanation === 'object' ? (currentRawQ.explanation.en || Object.values(currentRawQ.explanation)[0]) : currentRawQ.explanation,
+      xp_reward: currentRawQ.xp || 100
+    };
 
-  const handleSubmitOption = () => {
-    if (selectedOption === null) return;
-    setIsSubmitted(true);
-    if (selectedOption === currentRawQ.correctIndex) {
-      setScore(prev => prev + 1);
-      addXp(currentRawQ.xp || 100);
-      confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
-    }
-    // Record the result in the history (id, topic, isCorrect, difficulty)
-    if (recordQuizResult) {
-      // get string topic for history recording if it is an object
-      const topicStr = typeof currentRawQ.topic === 'object' ? (currentRawQ.topic.en || currentRawQ.topic.ta || Object.values(currentRawQ.topic)[0]) : currentRawQ.topic;
-      recordQuizResult(currentRawQ.id, topicStr, selectedOption === currentRawQ.correctIndex, 'MEDIUM');
+    try {
+      const res = await apiService.quizzes.submitAnswer(currentRawQ.id, {
+        selected_option: selectedOption,
+        question_data: questionData
+      });
+
+      if (res && res.success) {
+        isCorrect = res.is_correct;
+        xpEarned = res.xp_earned;
+        setSubmissionFeedback({
+          is_correct: res.is_correct,
+          explanation: res.explanation,
+          xp_earned: res.xp_earned,
+          newly_unlocked_badges: res.newly_unlocked_badges || []
+        });
+
+        if (updateAthleteStats) {
+          updateAthleteStats({
+            xp: res.updated_xp,
+            levelNum: res.updated_level,
+            levelTitle: res.level_title,
+            streak: res.streak_count,
+            knowledgeScore: res.knowledge_score,
+            newlyUnlockedBadges: res.newly_unlocked_badges,
+            badges: res.all_badges
+          });
+        }
+      } else {
+        addXp(xpEarned);
+      }
+    } catch (err) {
+      console.warn('Backend quiz submit fallback:', err.message);
+      addXp(xpEarned);
+    } finally {
+      setIsSubmitting(false);
+      setIsSubmitted(true);
+
+      if (isCorrect) {
+        setScore(prev => prev + 1);
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+      }
+
+      if (recordQuizResult) {
+        const topicStr = typeof currentRawQ.topic === 'object'
+          ? (currentRawQ.topic.en || Object.values(currentRawQ.topic)[0])
+          : currentRawQ.topic;
+        recordQuizResult(currentRawQ.id, topicStr, isCorrect, 'MEDIUM');
+      }
     }
   };
 
@@ -102,6 +221,7 @@ export const QuizView = () => {
       setCurrentIndex(prev => prev + 1);
       setSelectedOption(null);
       setIsSubmitted(false);
+      setSubmissionFeedback(null);
     } else {
       setIsCompleted(true);
       confetti({ particleCount: 120, spread: 100, origin: { y: 0.5 } });
@@ -112,6 +232,7 @@ export const QuizView = () => {
     setCurrentIndex(0);
     setSelectedOption(null);
     setIsSubmitted(false);
+    setSubmissionFeedback(null);
     setScore(0);
     setIsCompleted(false);
   };
@@ -134,7 +255,7 @@ export const QuizView = () => {
         <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-left text-xs space-y-2">
           <div className="flex justify-between">
             <span className="text-slate-400">{t('quiz.accuracy')}:</span>
-            <span className="font-bold text-white">{Math.round((score / rawQuestions.length) * 100)}%</span>
+            <span className="font-bold text-white">{Math.round((score / Math.max(1, rawQuestions.length)) * 100)}%</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">{t('quiz.sport_discipline')}:</span>
@@ -149,14 +270,14 @@ export const QuizView = () => {
         <div className="flex gap-3">
           <button
             onClick={handleRestart}
-            className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-2xl flex items-center justify-center space-x-2 text-sm border border-slate-700 transition-all"
+            className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-2xl flex items-center justify-center space-x-2 text-sm border border-slate-700 transition-all cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>{t('quiz.try_again')}</span>
           </button>
           <button
             onClick={() => setCurrentView('dashboard')}
-            className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-sm transition-all shadow-lg shadow-emerald-500/20"
+            className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-sm transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
           >
             {t('quiz.back_dashboard')}
           </button>
@@ -191,17 +312,35 @@ export const QuizView = () => {
           </span>
           <h2 className="text-xl font-bold text-white font-outfit">{t('quiz.question')} {currentIndex + 1} {t('quiz.out_of')} {rawQuestions.length}</h2>
         </div>
-        <div className="flex items-center space-x-2 bg-emerald-950/60 border border-emerald-800/50 px-3 py-1 rounded-full text-emerald-400 text-xs font-bold">
-          <Award className="w-4 h-4" />
-          <span>+{currentRawQ.xp || 100} XP</span>
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={handleGenerateAiQuestion}
+            disabled={isGeneratingAiQ}
+            className="flex items-center space-x-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 hover:from-emerald-500/30 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-full text-xs font-bold transition-all hover:scale-105 cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles className={`w-3.5 h-3.5 text-emerald-400 ${isGeneratingAiQ ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{isGeneratingAiQ ? 'Generating...' : 'AI Practice Q'}</span>
+            <span className="sm:hidden">+AI</span>
+          </button>
+          <div className="flex items-center space-x-2 bg-emerald-950/60 border border-emerald-800/50 px-3 py-1.5 rounded-full text-emerald-400 text-xs font-bold">
+            <Award className="w-4 h-4" />
+            <span>+{currentRawQ.xp || 100} XP</span>
+          </div>
         </div>
       </div>
+
+      {aiGenError && (
+        <div className="p-3 bg-amber-950/40 border border-amber-800/60 rounded-xl text-amber-200 text-xs flex items-center space-x-2">
+          <XCircle className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>{aiGenError}</span>
+        </div>
+      )}
 
       {/* Progress Bar */}
       <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
         <div 
           className="bg-emerald-400 h-full transition-all duration-300"
-          style={{ width: `${((currentIndex + 1) / rawQuestions.length) * 100}%` }}
+          style={{ width: `${((currentIndex + 1) / Math.max(1, rawQuestions.length)) * 100}%` }}
         />
       </div>
 
@@ -229,9 +368,9 @@ export const QuizView = () => {
             return (
               <button
                 key={idx}
-                disabled={isSubmitted}
+                disabled={isSubmitted || isSubmitting}
                 onClick={() => setSelectedOption(idx)}
-                className={`w-full p-4 rounded-2xl text-sm text-left border transition-all flex items-center justify-between ${btnStyle}`}
+                className={`w-full p-4 rounded-2xl text-sm text-left border transition-all flex items-center justify-between cursor-pointer ${btnStyle}`}
               >
                 <span>{optionText}</span>
                 {isSubmitted && isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 ml-2" />}
@@ -244,68 +383,90 @@ export const QuizView = () => {
         {/* Submit or Explanation Banner */}
         {!isSubmitted ? (
           <button
-            disabled={selectedOption === null}
+            disabled={selectedOption === null || isSubmitting}
             onClick={handleSubmitOption}
-            className={`w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all ${
-              selectedOption !== null 
+            className={`w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center space-x-2 ${
+              selectedOption !== null && !isSubmitting
                 ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/25 cursor-pointer' 
                 : 'bg-slate-800 text-slate-500 cursor-not-allowed'
             }`}
           >
-            {t('quiz.submit')}
+            {isSubmitting ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>VERIFYING ANSWER...</span>
+              </>
+            ) : (
+              <span>{t('quiz.submit_answer')}</span>
+            )}
           </button>
         ) : (
-          <div className="space-y-4 pt-4 border-t border-slate-800">
+          <div className="space-y-4 animate-fade-in">
             <div className={`p-4 rounded-2xl border text-xs leading-relaxed ${
               selectedOption === currentRawQ.correctIndex 
                 ? 'bg-emerald-950/50 border-emerald-800 text-emerald-200' 
                 : 'bg-rose-950/50 border-rose-800 text-rose-200'
             }`}>
-              <div className="font-extrabold uppercase mb-1">
-                {selectedOption === currentRawQ.correctIndex ? 'Correct Answer!' : 'Incorrect — Official WADA Explanation'}
+              <div className="font-bold uppercase tracking-wider mb-1 flex items-center space-x-1.5">
+                {selectedOption === currentRawQ.correctIndex ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>{t('quiz.correct_banner')}</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-4 h-4 text-rose-400" />
+                    <span>{t('quiz.incorrect_banner')}</span>
+                  </>
+                )}
               </div>
-              {explanationText}
+              <p className="text-slate-300 mt-1">{explanationText}</p>
             </div>
+
+            {submissionFeedback?.newly_unlocked_badges && submissionFeedback.newly_unlocked_badges.length > 0 && (
+              <div className="p-3.5 bg-amber-500/15 border border-amber-500/40 rounded-2xl text-amber-200 text-xs flex items-center space-x-3 animate-fade-in shadow-lg shadow-amber-500/10">
+                <span className="text-2xl">🏆</span>
+                <div>
+                  <div className="font-extrabold uppercase tracking-wider text-amber-400">Badge Unlocked!</div>
+                  <div className="text-slate-200 font-medium">
+                    {submissionFeedback.newly_unlocked_badges.map(b => b.name).join(', ')}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <button
               onClick={handleNextQuestion}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3.5 rounded-2xl flex items-center justify-center space-x-2 text-sm shadow-lg shadow-emerald-500/25 transition-all"
+              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3.5 rounded-2xl text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer"
             >
-              <span>{currentIndex < rawQuestions.length - 1 ? t('quiz.next') : t('quiz.summary')}</span>
+              <span>{currentIndex < rawQuestions.length - 1 ? t('quiz.next_question') : t('quiz.view_summary')}</span>
               <ArrowRight className="w-4 h-4 stroke-[3]" />
             </button>
           </div>
         )}
+
       </div>
 
-      {/* Leave Challenge Confirmation Modal */}
+      {/* Confirmation Modal when Leaving midway */}
       {showLeaveConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl text-center">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-xl">
-              ⚠️
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white font-outfit">Leave this challenge?</h3>
-              <p className="text-xs text-slate-400 mt-1">You haven't submitted your answer yet.</p>
-            </div>
-            <div className="flex items-center justify-center gap-3 pt-2">
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl animate-fade-in">
+            <h3 className="text-lg font-bold text-white">Leave Challenge?</h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              You have an unsubmitted answer selected. Leaving now will reset your challenge progress.
+            </p>
+            <div className="flex space-x-3 pt-2">
               <button
-                type="button"
                 onClick={() => setShowLeaveConfirm(false)}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold transition-colors border border-slate-700 cursor-pointer"
+                className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
               >
-                STAY
+                Keep Playing
               </button>
               <button
-                type="button"
-                onClick={() => {
-                  setShowLeaveConfirm(false);
-                  setCurrentView('games');
-                }}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 hover:text-rose-100 text-xs font-bold transition-colors border border-rose-800/80 cursor-pointer"
+                onClick={() => { setShowLeaveConfirm(false); setCurrentView('games'); }}
+                className="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
               >
-                LEAVE
+                Leave
               </button>
             </div>
           </div>
@@ -315,3 +476,4 @@ export const QuizView = () => {
     </div>
   );
 };
+export default QuizView;

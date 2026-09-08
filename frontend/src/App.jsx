@@ -15,9 +15,11 @@ import { LearningMapView } from './views/LearningMapView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { CoachDashboard } from './views/CoachDashboard';
 import { AdminDashboard } from './views/AdminDashboard';
+import { AiAssistantModal } from './components/AiAssistantModal';
 
 const AppShell = () => {
   const { currentView, user, goToLogin } = useApp();
+  const [isAiModalOpen, setIsAiModalOpen] = React.useState(false);
 
   // Step 1: Pre-login views (Landing Page or Auth Page)
   if (!user.isLoggedIn) {
@@ -31,7 +33,7 @@ const AppShell = () => {
   // Step 2: Post-login application shell
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
-      <Navbar />
+      <Navbar onOpenAiModal={() => setIsAiModalOpen(true)} />
       <main className="max-w-7xl mx-auto px-4 py-6 w-full flex-1">
         {user.role === 'coach' ? (
           <CoachDashboard />
@@ -51,6 +53,7 @@ const AppShell = () => {
       </main>
       <BottomNav />
       <OnboardingModal />
+      <AiAssistantModal isOpen={isAiModalOpen} onClose={() => setIsAiModalOpen(false)} />
     </div>
   );
 };

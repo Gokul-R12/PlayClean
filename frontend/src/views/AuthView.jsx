@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
-import { Shield, User, Mail, Lock, ChevronRight } from 'lucide-react';
+import { Shield, User, Mail, Lock, ChevronRight, AlertCircle, RefreshCw } from 'lucide-react';
+import apiService from '../services/api';
 
 export const AuthView = () => {
   const { loginUser, changeLanguage } = useApp();
   const [authMode, setAuthMode] = useState('register'); // register | login
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   // Registration & Login Form State (pre-populated with working defaults)
   const [formData, setFormData] = useState({
@@ -24,47 +27,76 @@ export const AuthView = () => {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (errorMsg) setErrorMsg('');
   };
 
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
+    setIsLoading(true);
 
-    loginUser({
-      id: 'usr-' + Date.now().toString().slice(-6),
-      name: formData.full_name || 'Athlete',
-      email: formData.email || 'aarav@playclean.org',
-      role: formData.role || 'athlete',
-      age: parseInt(formData.age || '21'),
-      gender: formData.gender || 'Male',
-      weightKg: parseFloat(formData.weight_kg || '72'),
-      heightCm: parseFloat(formData.height_cm || '178'),
-      sport: formData.sport || 'Football',
-      athleteLevel: formData.athlete_level || 'State',
-      country: formData.country || 'India',
-      preferredLanguage: formData.preferred_language || 'en'
-    });
+    try {
+      const sportMap = {
+        'Athletics': 'sp-1',
+        'Weightlifting': 'sp-2',
+        'Football': 'sp-3',
+        'Cricket': 'sp-4',
+        'Swimming': 'sp-5',
+        'Boxing': 'sp-6',
+        'Wrestling': 'sp-7',
+        'Cycling': 'sp-8',
+        'Badminton': 'sp-9',
+        'Basketball': 'sp-10'
+      };
 
-    changeLanguage(formData.preferred_language || 'en');
+      const res = await apiService.auth.register({
+        full_name: formData.full_name,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role || 'athlete',
+        age: parseInt(formData.age || '21'),
+        sport_id: sportMap[formData.sport] || 'sp-1',
+        athlete_level: formData.athlete_level || 'State',
+        country: formData.country || 'India',
+        preferred_language: formData.preferred_language || 'en'
+      });
+
+      if (res.success) {
+        loginUser(res);
+        if (formData.preferred_language) {
+          changeLanguage(formData.preferred_language);
+        }
+      } else {
+        setErrorMsg(res.message || 'Registration failed');
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Registration failed. Please check inputs and try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
+    setIsLoading(true);
 
-    // Login seamlessly with provided inputs or standard defaults
-    loginUser({
-      id: 'usr-ath-1',
-      name: formData.full_name || 'Aarav Kumar',
-      email: formData.email || 'aarav@playclean.org',
-      role: formData.role || 'athlete',
-      age: parseInt(formData.age || '21'),
-      gender: formData.gender || 'Male',
-      weightKg: parseFloat(formData.weight_kg || '72'),
-      heightCm: parseFloat(formData.height_cm || '178'),
-      sport: formData.sport || 'Football',
-      athleteLevel: formData.athlete_level || 'State',
-      country: 'India',
-      preferredLanguage: formData.preferred_language || 'en'
-    });
+    try {
+      const res = await apiService.auth.login({
+        email: formData.email,
+        password: formData.password
+      });
+
+      if (res.success) {
+        loginUser(res);
+      } else {
+        setErrorMsg(res.message || 'Invalid email or password');
+      }
+    } catch (err) {
+      setErrorMsg(err.message || 'Login failed. Please verify your email and password.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const sportsList = ['Football', 'Athletics', 'Weightlifting', 'Cricket', 'Swimming', 'Boxing', 'Wrestling', 'Cycling', 'Badminton', 'Basketball'];
@@ -95,7 +127,7 @@ export const AuthView = () => {
         <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
           <button
             type="button"
-            onClick={() => setAuthMode('register')}
+            onClick={() => { setAuthMode('register'); setErrorMsg(''); }}
             className={`py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
               authMode === 'register' ? 'bg-emerald-500 text-slate-950 shadow-lg font-black' : 'text-slate-400 hover:text-white'
             }`}
@@ -104,7 +136,7 @@ export const AuthView = () => {
           </button>
           <button
             type="button"
-            onClick={() => setAuthMode('login')}
+            onClick={() => { setAuthMode('login'); setErrorMsg(''); }}
             className={`py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
               authMode === 'login' ? 'bg-emerald-500 text-slate-950 shadow-lg font-black' : 'text-slate-400 hover:text-white'
             }`}
@@ -112,6 +144,14 @@ export const AuthView = () => {
             Sign In
           </button>
         </div>
+
+        {/* Error Alert Banner */}
+        {errorMsg && (
+          <div className="bg-rose-950/80 border border-rose-800 text-rose-300 px-4 py-3 rounded-2xl text-xs flex items-center space-x-2 animate-fade-in">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span className="font-semibold">{errorMsg}</span>
+          </div>
+        )}
 
         {/* Registration Form */}
         {authMode === 'register' ? (
@@ -125,6 +165,7 @@ export const AuthView = () => {
                   <input
                     type="text"
                     name="full_name"
+                    required
                     value={formData.full_name}
                     onChange={handleChange}
                     placeholder="e.g. Aarav Kumar"
@@ -140,6 +181,7 @@ export const AuthView = () => {
                   <input
                     type="email"
                     name="email"
+                    required
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="aarav@playclean.org"
@@ -157,6 +199,8 @@ export const AuthView = () => {
                   <input
                     type="password"
                     name="password"
+                    required
+                    minLength={6}
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="••••••••"
@@ -180,7 +224,7 @@ export const AuthView = () => {
               </div>
             </div>
 
-            {/* Athlete Physical Metrics (Body Weight, Height, Age, Gender) */}
+            {/* Athlete Physical Metrics */}
             <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 block">
                 Physical & Athlete Metrics
@@ -277,17 +321,26 @@ export const AuthView = () => {
                 >
                   <option value="athlete">Athlete</option>
                   <option value="coach">Coach / Academy</option>
-                  <option value="admin">Administrator</option>
                 </select>
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center space-x-2 cursor-pointer"
+              disabled={isLoading}
+              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black py-3.5 rounded-2xl text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center space-x-2 cursor-pointer"
             >
-              <span>CREATE PROFILE & START GAME QUESTS</span>
-              <ChevronRight className="w-5 h-5 stroke-[3]" />
+              {isLoading ? (
+                <>
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                  <span>CREATING PROFILE...</span>
+                </>
+              ) : (
+                <>
+                  <span>CREATE PROFILE & START GAME QUESTS</span>
+                  <ChevronRight className="w-5 h-5 stroke-[3]" />
+                </>
+              )}
             </button>
 
           </form>
@@ -301,6 +354,7 @@ export const AuthView = () => {
                 <input
                   type="email"
                   name="email"
+                  required
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="athlete@playclean.org"
@@ -316,6 +370,7 @@ export const AuthView = () => {
                 <input
                   type="password"
                   name="password"
+                  required
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
@@ -326,9 +381,17 @@ export const AuthView = () => {
 
             <button
               type="submit"
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all cursor-pointer"
+              disabled={isLoading}
+              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black py-3.5 rounded-2xl text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all cursor-pointer flex items-center justify-center space-x-2"
             >
-              SIGN IN TO DASHBOARD
+              {isLoading ? (
+                <>
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                  <span>SIGNING IN...</span>
+                </>
+              ) : (
+                <span>SIGN IN TO DASHBOARD</span>
+              )}
             </button>
           </form>
         )}
@@ -337,3 +400,4 @@ export const AuthView = () => {
     </div>
   );
 };
+export default AuthView;
