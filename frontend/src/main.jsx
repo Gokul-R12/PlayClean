@@ -9,8 +9,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>
 );
 
-// PWA Service Worker Registration
-if ('serviceWorker' in navigator && (import.meta.env.PROD || window.location.protocol === 'https:')) {
+// PWA Service Worker Registration (Enabled on Prod, HTTPS, and Localhost)
+if ('serviceWorker' in navigator && (
+  import.meta.env.PROD || 
+  window.location.protocol === 'https:' || 
+  window.location.hostname === 'localhost' || 
+  window.location.hostname === '127.0.0.1'
+)) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
       .then((reg) => {

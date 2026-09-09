@@ -51,6 +51,27 @@ export const repository = {
       }
       memoryDb.users.push(user);
       return user;
+    },
+
+    async update(id, updates) {
+      if (!id || !updates || Object.keys(updates).length === 0) return true;
+      if (isDatabaseConnected()) {
+        const pool = getPool();
+        const fields = [];
+        const values = [];
+        for (const [key, val] of Object.entries(updates)) {
+          fields.push(`${key} = ?`);
+          values.push(val);
+        }
+        values.push(id);
+        await pool.query(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`, values);
+        return true;
+      }
+      const u = memoryDb.users.find(user => user.id === id);
+      if (u) {
+        Object.assign(u, updates);
+      }
+      return true;
     }
   },
 
@@ -420,10 +441,16 @@ export const repository = {
           params.push(sport_id);
         }
         const [rows] = await pool.query(query, params);
-        return rows.map(r => ({
-          ...r,
-          options_json: typeof r.options_json === 'string' ? JSON.parse(r.options_json) : r.options_json
-        }));
+        return rows.map(r => {
+          const parsedOptions = typeof r.options_json === 'string' ? JSON.parse(r.options_json) : r.options_json;
+          return {
+            ...r,
+            question: r.question_text || r.question,
+            question_text: r.question_text || r.question,
+            options: parsedOptions,
+            options_json: parsedOptions
+          };
+        });
       }
 
       let questions = memoryDb.quiz_questions;
@@ -433,7 +460,13 @@ export const repository = {
       if (sport_id) {
         questions = questions.filter(q => q.sport_id === sport_id);
       }
-      return questions;
+      return questions.map(q => ({
+        ...q,
+        question: q.question || q.question_text,
+        question_text: q.question_text || q.question,
+        options: q.options || q.options_json,
+        options_json: q.options_json || q.options
+      }));
     },
 
     async findById(id) {
@@ -442,12 +475,24 @@ export const repository = {
         const [rows] = await pool.query('SELECT * FROM quiz_questions WHERE id = ? LIMIT 1', [id]);
         if (!rows[0]) return null;
         const q = rows[0];
+        const parsedOptions = typeof q.options_json === 'string' ? JSON.parse(q.options_json) : q.options_json;
         return {
           ...q,
-          options_json: typeof q.options_json === 'string' ? JSON.parse(q.options_json) : q.options_json
+          question: q.question_text || q.question,
+          question_text: q.question_text || q.question,
+          options: parsedOptions,
+          options_json: parsedOptions
         };
       }
-      return memoryDb.quiz_questions.find(q => q.id === id) || null;
+      const q = memoryDb.quiz_questions.find(item => item.id === id) || null;
+      if (!q) return null;
+      return {
+        ...q,
+        question: q.question || q.question_text,
+        question_text: q.question_text || q.question,
+        options: q.options || q.options_json,
+        options_json: q.options_json || q.options
+      };
     },
 
     async findOrCreateQuestion(id, questionData = null) {
@@ -459,30 +504,38 @@ export const repository = {
           id: id || questionData.id || `q-${Date.now()}`,
           sport_id: questionData.sport_id || 'sp-1',
           topic: questionData.topic || 'General Anti-Doping',
-          question: questionData.question || 'Anti-Doping question',
+          question_text: questionData.question_text || questionData.question || 'Anti-Doping question',
           options_json: questionData.options_json || questionData.options || ['Option A', 'Option B', 'Option C', 'Option D'],
           correct_option_index: questionData.correct_option_index ?? questionData.correctIndex ?? questionData.correct_index ?? 0,
           explanation: questionData.explanation || 'Verified WADA guideline.',
           difficulty: questionData.difficulty || 'MEDIUM',
-          xp_reward: questionData.xp_reward ?? questionData.xp ?? 100
+          xp_reward: questionData.xp_reward ?? questionData.xp ?? 100,
+          source_document: questionData.source_document || null,
+          source_page: questionData.source_page || null,
+          source_citation: questionData.source_citation || null,
+          grounding_quote: questionData.grounding_quote || null
         };
 
         if (isDatabaseConnected()) {
           const pool = getPool();
           await pool.query(`
             INSERT INTO quiz_questions 
-            (id, sport_id, topic, question, options_json, correct_option_index, explanation, difficulty, xp_reward)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (id, sport_id, topic, question_text, options_json, correct_option_index, explanation, difficulty, xp_reward, source_document, source_page, source_citation, grounding_quote)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `, [
             newQ.id,
             newQ.sport_id,
             newQ.topic,
-            newQ.question,
+            newQ.question_text,
             JSON.stringify(newQ.options_json),
             newQ.correct_option_index,
             newQ.explanation,
             newQ.difficulty,
-            newQ.xp_reward
+            newQ.xp_reward,
+            newQ.source_document,
+            newQ.source_page,
+            newQ.source_citation,
+            newQ.grounding_quote
           ]);
           return newQ;
         }
@@ -576,6 +629,15 @@ export const repository = {
       }
       memoryDb.scenario_attempts.push(attempt);
       return attempt;
+    },
+
+    async getUserAttempts(userId) {
+      if (isDatabaseConnected()) {
+        const pool = getPool();
+        const [rows] = await pool.query('SELECT * FROM scenario_attempts WHERE user_id = ? ORDER BY attempted_at DESC', [userId]);
+        return rows;
+      }
+      return (memoryDb.scenario_attempts || []).filter(a => a.user_id === userId);
     }
   },
 
@@ -845,13 +907,23 @@ export const repository = {
     async getMetrics() {
       if (isDatabaseConnected()) {
         const pool = getPool();
-        const [[{ uCount }]] = await pool.query('SELECT COUNT(*) as uCount FROM users');
-        const [[{ aCount }]] = await pool.query('SELECT COUNT(*) as aCount FROM athlete_profiles');
-        const [[{ cCount }]] = await pool.query('SELECT COUNT(*) as cCount FROM coach_profiles');
-        const [[{ acadCount }]] = await pool.query('SELECT COUNT(*) as acadCount FROM academies');
-        const [[{ qCount }]] = await pool.query('SELECT COUNT(*) as qCount FROM quiz_attempts');
-        const [[{ sCount }]] = await pool.query('SELECT COUNT(*) as sCount FROM scan_results');
-        const [[{ subCount }]] = await pool.query('SELECT COUNT(*) as subCount FROM substances');
+        const [
+          [[{ uCount }]],
+          [[{ aCount }]],
+          [[{ cCount }]],
+          [[{ acadCount }]],
+          [[{ qCount }]],
+          [[{ sCount }]],
+          [[{ subCount }]]
+        ] = await Promise.all([
+          pool.query('SELECT COUNT(*) as uCount FROM users'),
+          pool.query('SELECT COUNT(*) as aCount FROM athlete_profiles'),
+          pool.query('SELECT COUNT(*) as cCount FROM coach_profiles'),
+          pool.query('SELECT COUNT(*) as acadCount FROM academies'),
+          pool.query('SELECT COUNT(*) as qCount FROM quiz_attempts'),
+          pool.query('SELECT COUNT(*) as sCount FROM scan_results'),
+          pool.query('SELECT COUNT(*) as subCount FROM substances')
+        ]);
 
         return {
           total_users: uCount,
@@ -940,5 +1012,170 @@ export const repository = {
       memoryDb.substances.push(sub);
       return sub;
     }
+  },
+
+  // ==========================================
+  // MODULES & LEARNING MAP
+  // ==========================================
+  modules: {
+    getDefaultModules() {
+      return [
+        { id: 'mod-1', order: 1, title: 'Anti-Doping Basics', desc: 'Strict Liability & WADA Code fundamentals', topic: 'Strict Liability', xp_reward: 100, lessons_count: 3 },
+        { id: 'mod-2', order: 2, title: 'Prohibited Substances', desc: 'S1-S9 prohibited categories & cold medicines', topic: 'Prohibited Substances', xp_reward: 100, lessons_count: 3 },
+        { id: 'mod-3', order: 3, title: 'Medicine Safety & OCR', desc: 'Checking OTC drugs before consumption', topic: 'Medicine Safety', xp_reward: 120, lessons_count: 3 },
+        { id: 'mod-4', order: 4, title: 'Therapeutic Use Exemption (TUE)', desc: 'Applying for legitimate medical exemptions', topic: 'TUE', xp_reward: 150, lessons_count: 3 },
+        { id: 'mod-5', order: 5, title: 'Testing Procedures', desc: 'In-competition urine & blood collection walkthrough', topic: 'Testing Procedures', xp_reward: 150, lessons_count: 3 },
+        { id: 'mod-6', order: 6, title: 'Athlete Rights & Responsibilities', desc: 'DCO procedures & chaperone observation rules', topic: 'Rights & Responsibilities', xp_reward: 200, lessons_count: 3 },
+        { id: 'mod-7', order: 7, title: 'Advanced Anti-Doping Scenarios', desc: 'Complex multi-branch real-world situations', topic: 'Advanced Scenarios', xp_reward: 250, lessons_count: 3 }
+      ];
+    },
+
+    async getUserProgress(userId) {
+      let records = [];
+      if (isDatabaseConnected()) {
+        const pool = getPool();
+        const [rows] = await pool.query('SELECT * FROM module_progress WHERE user_id = ?', [userId]);
+        records = rows;
+      } else {
+        records = (memoryDb.module_progress || []).filter(mp => mp.user_id === userId);
+      }
+
+      const progressMap = {};
+      for (const r of records) {
+        progressMap[r.module_id] = {
+          module_id: r.module_id,
+          is_completed: Boolean(r.is_completed),
+          completed_lessons: typeof r.completed_lessons === 'string' ? JSON.parse(r.completed_lessons) : (r.completed_lessons || []),
+          score: r.score,
+          xp_earned: r.xp_earned,
+          completed_at: r.completed_at
+        };
+      }
+
+      const defaultModules = this.getDefaultModules();
+      let previousCompleted = true; // Module 1 is always unlocked
+
+      const modulesWithStatus = defaultModules.map((m) => {
+        const userMod = progressMap[m.id];
+        const isCompleted = userMod ? userMod.is_completed : false;
+        let status = 'locked';
+
+        if (isCompleted) {
+          status = 'completed';
+        } else if (previousCompleted) {
+          status = 'current';
+        } else {
+          status = 'locked';
+        }
+
+        previousCompleted = isCompleted;
+
+        return {
+          ...m,
+          status,
+          user_progress: userMod || null
+        };
+      });
+
+      return {
+        modules: modulesWithStatus,
+        total_modules: defaultModules.length,
+        completed_count: Object.values(progressMap).filter(p => p.is_completed).length
+      };
+    },
+
+    async completeModule(userId, moduleId, options = {}) {
+      const defaultModules = this.getDefaultModules();
+      const mod = defaultModules.find(m => m.id === moduleId) || {
+        id: moduleId,
+        title: 'Anti-Doping Module',
+        topic: 'General',
+        xp_reward: 100
+      };
+
+      const now = new Date();
+      const recId = `mp-${userId}-${moduleId}`;
+      const lessons = options.completed_lessons || ['lesson-1', 'lesson-2', 'lesson-3'];
+      const lessonsJson = JSON.stringify(lessons);
+      const score = options.score || 100;
+      const xpEarned = options.xp_earned !== undefined ? options.xp_earned : (mod.xp_reward || 100);
+
+      if (isDatabaseConnected()) {
+        const pool = getPool();
+        const query = `
+          INSERT INTO module_progress (id, user_id, module_id, completed_lessons, is_completed, score, xp_earned, completed_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON DUPLICATE KEY UPDATE
+            completed_lessons = VALUES(completed_lessons),
+            is_completed = VALUES(is_completed),
+            score = VALUES(score),
+            xp_earned = VALUES(xp_earned),
+            completed_at = IF(completed_at IS NULL, VALUES(completed_at), completed_at),
+            updated_at = CURRENT_TIMESTAMP
+        `;
+        await pool.query(query, [
+          recId,
+          userId,
+          moduleId,
+          lessonsJson,
+          true,
+          score,
+          xpEarned,
+          now
+        ]);
+      } else {
+        if (!memoryDb.module_progress) memoryDb.module_progress = [];
+        const existingIdx = memoryDb.module_progress.findIndex(mp => mp.user_id === userId && mp.module_id === moduleId);
+        const record = {
+          id: recId,
+          user_id: userId,
+          module_id: moduleId,
+          completed_lessons: lessons,
+          is_completed: true,
+          score,
+          xp_earned: xpEarned,
+          completed_at: now,
+          updated_at: now
+        };
+        if (existingIdx >= 0) {
+          memoryDb.module_progress[existingIdx] = record;
+        } else {
+          memoryDb.module_progress.push(record);
+        }
+      }
+
+      // Award XP to athlete and calculate badges
+      const updatedAthlete = await repository.athleteProfiles.incrementXp(userId, xpEarned, true, mod.topic);
+
+      // Check for Knowledge Builder badge (10 items or completions)
+      const userProg = await this.getUserProgress(userId);
+      let newlyUnlockedBadges = updatedAthlete ? (updatedAthlete.newly_unlocked_badges || []) : [];
+
+      if (userProg.completed_count >= 5) {
+        const b7Res = await repository.badges.awardBadge(userId, 'b-7');
+        if (b7Res && b7Res.awarded) {
+          newlyUnlockedBadges.push(b7Res.badge);
+        }
+      }
+
+      const allBadges = await repository.badges.getUserBadges(userId);
+
+      return {
+        success: true,
+        module_id: moduleId,
+        xp_earned: xpEarned,
+        user_progress: userProg,
+        updated_athlete: {
+          xp: updatedAthlete ? updatedAthlete.xp : 0,
+          level_num: updatedAthlete ? updatedAthlete.level_num : 1,
+          level_title: updatedAthlete ? updatedAthlete.level_title : 'Level 1 — Rookie',
+          streak_count: updatedAthlete ? updatedAthlete.streak_count : 1,
+          knowledge_score: updatedAthlete ? updatedAthlete.knowledge_score : 70,
+          newly_unlocked_badges: newlyUnlockedBadges,
+          all_badges: allBadges
+        }
+      };
+    }
   }
 };
+

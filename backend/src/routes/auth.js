@@ -130,6 +130,8 @@ router.post('/login', async (req, res) => {
     const userBadges = await repository.badges.getUserBadges(user.id);
     const attempts = await repository.quizzes.getUserAttempts(user.id);
     const answeredQuestionIds = [...new Set(attempts.map(a => a.quiz_id))];
+    const scenarioAttempts = await repository.scenarios.getUserAttempts(user.id);
+    const moduleProgress = await repository.modules.getUserProgress(user.id);
 
     return res.json({
       success: true,
@@ -142,8 +144,12 @@ router.post('/login', async (req, res) => {
         country: user.country,
         preferred_language: user.preferred_language,
         profile: athleteProfile || coachProfile || null,
+        athleteProfile,
+        coachProfile,
         badges: userBadges,
         answeredQuestionIds,
+        scenarioAttempts,
+        moduleProgress,
         totalAttempts: attempts.length
       }
     });
@@ -164,6 +170,8 @@ router.get('/me', authenticateToken, async (req, res) => {
     const userBadges = await repository.badges.getUserBadges(user.id);
     const attempts = await repository.quizzes.getUserAttempts(user.id);
     const answeredQuestionIds = [...new Set(attempts.map(a => a.quiz_id))];
+    const scenarioAttempts = await repository.scenarios.getUserAttempts(user.id);
+    const moduleProgress = await repository.modules.getUserProgress(user.id);
 
     res.json({
       success: true,
@@ -178,6 +186,8 @@ router.get('/me', authenticateToken, async (req, res) => {
         coachProfile,
         badges: userBadges,
         answeredQuestionIds,
+        scenarioAttempts,
+        moduleProgress,
         totalAttempts: attempts.length
       }
     });

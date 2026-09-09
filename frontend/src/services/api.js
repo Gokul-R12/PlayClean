@@ -59,7 +59,7 @@ export const apiService = {
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        const errorMsg = (data && (data.message || data.error)) || `API Request failed with status ${response.status}`;
+        const errorMsg = (data && (data.message || data.error)) || `API request failed with status ${response.status}`;
         throw new ApiError(errorMsg, response.status, data, false);
       }
 
@@ -69,17 +69,13 @@ export const apiService = {
         throw err;
       }
 
-      // Network level failure (e.g. server completely unreachable)
+      // Network level failure (e.g. server down or connection refused)
       console.warn(`[API Network Error] ${url} failed:`, err.message);
-      const fallback = this.getOfflineFallback(cleanEndpoint, options);
-      if (fallback) {
-        return fallback;
-      }
       throw new ApiError(
-        'Unable to connect to PlayClean API server. Is the backend running?',
+        'Unable to connect to PlayClean API server. Please ensure the backend is running.',
         0,
         null,
-        true
+        false
       );
     }
   },
@@ -249,6 +245,20 @@ export const apiService = {
       };
     }
 
+    if (endpoint.startsWith('/athlete/modules')) {
+      return {
+        success: true,
+        isOfflineFallback: true,
+        modules: [
+          { id: 'mod-1', order: 1, title: 'Anti-Doping Basics', desc: 'Strict Liability & WADA Code fundamentals', topic: 'Strict Liability', xp_reward: 100, lessons_count: 3, status: 'current' },
+          { id: 'mod-2', order: 2, title: 'Prohibited Substances', desc: 'S1-S9 prohibited categories & cold medicines', topic: 'Prohibited Substances', xp_reward: 100, lessons_count: 3, status: 'locked' },
+          { id: 'mod-3', order: 3, title: 'Medicine Safety & OCR', desc: 'Checking OTC drugs before consumption', topic: 'Medicine Safety', xp_reward: 120, lessons_count: 3, status: 'locked' }
+        ],
+        total_modules: 3,
+        completed_count: 0
+      };
+    }
+
     return null;
   },
 
@@ -279,6 +289,12 @@ export const apiService = {
     },
     getRecommendations() {
       return apiService.get('/athlete/recommendations');
+    },
+    getModules() {
+      return apiService.get('/athlete/modules');
+    },
+    completeModule(moduleId, data = {}) {
+      return apiService.post(`/athlete/modules/${moduleId}/complete`, data);
     }
   },
 
@@ -350,6 +366,9 @@ export const apiService = {
     getScenarios() {
       return apiService.get('/games');
     },
+    getAttempts() {
+      return apiService.get('/games/attempts');
+    },
     completeScenario(scenarioId, { choice_index }) {
       return apiService.post(`/games/${scenarioId}/complete`, { choice_index });
     }
@@ -368,6 +387,18 @@ export const apiService = {
     },
     generateQuiz(data) {
       return apiService.post('/ai/generate-quiz', data);
+    },
+    generateGroundedQuiz(data) {
+      return apiService.post('/ai/generate-grounded-quiz', data);
+    },
+    getGroundedModules() {
+      return apiService.get('/ai/grounded-modules');
+    },
+    getGroundedModule(topic) {
+      return apiService.get(`/ai/grounded-module/${encodeURIComponent(topic)}`);
+    },
+    getKnowledgeStats() {
+      return apiService.get('/ai/knowledge/stats');
     },
     analyzeGap(data) {
       return apiService.post('/ai/analyze-gap', data);

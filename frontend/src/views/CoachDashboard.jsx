@@ -6,42 +6,42 @@ export const CoachDashboard = () => {
   const [selectedAthlete, setSelectedAthlete] = useState(null);
   const [academyData, setAcademyData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [coachError, setCoachError] = useState('');
 
-  useEffect(() => {
-    let isMounted = true;
+  const loadCoachDashboard = () => {
+    setLoading(true);
+    setCoachError('');
+
     apiService.coach.getDashboard()
       .then(res => {
-        if (isMounted && res && res.success && res.academy) {
+        if (res && res.success && res.academy) {
           setAcademyData(res.academy);
+        } else {
+          setCoachError(res?.message || 'Failed to load coach dashboard');
         }
       })
       .catch(err => {
         console.warn('Coach dashboard fetch error:', err.message);
+        setCoachError(err.message || 'Unable to connect to coach service');
       })
       .finally(() => {
-        if (isMounted) setLoading(false);
+        setLoading(false);
       });
+  };
 
-    return () => { isMounted = false; };
+  useEffect(() => {
+    loadCoachDashboard();
   }, []);
 
   const academyStats = academyData ? {
-    name: academyData.name || 'National Sports Academy',
-    code: academyData.code || 'NSA-IND-01',
+    name: academyData.name || 'Academy Hub',
+    code: academyData.code || 'ACAD-01',
     complianceScore: academyData.compliance_score ?? 84,
-    totalAthletes: academyData.total_athletes ?? 12,
-    activeAthletes: academyData.active_athletes ?? 12,
-    completionRate: academyData.completion_rate ?? 88,
-    avgTueScore: academyData.avg_tue_score ?? 56
-  } : {
-    name: 'National Sports Academy',
-    code: 'NSA-IND-01',
-    complianceScore: 84,
-    totalAthletes: 12,
-    activeAthletes: 12,
-    completionRate: 88,
-    avgTueScore: 56
-  };
+    totalAthletes: academyData.total_athletes ?? (academyData.athletes?.length || 0),
+    activeAthletes: academyData.active_athletes ?? (academyData.athletes?.length || 0),
+    completionRate: academyData.completion_rate ?? 85,
+    avgTueScore: academyData.avg_tue_score ?? 60
+  } : null;
 
   const riskAlerts = (academyData && academyData.risk_alerts && academyData.risk_alerts.length > 0)
     ? academyData.risk_alerts.map((a, i) => ({
@@ -50,10 +50,7 @@ export const CoachDashboard = () => {
         level: a.severity || 'MEDIUM',
         desc: a.message || a.desc
       }))
-    : [
-        { id: 1, title: '5 Athletes have low TUE knowledge (<60%)', level: 'HIGH', desc: 'Athletes in Athletics and Weightlifting require Therapeutic Use Exemption refresher before State trials.' },
-        { id: 2, title: 'OTC Cold Medicine Usage Alert', level: 'MEDIUM', desc: 'Flu season active. Send reminder regarding Pseudoephedrine in-competition prohibition.' }
-      ];
+    : [];
 
   const squadAthletes = (academyData && academyData.athletes && academyData.athletes.length > 0)
     ? academyData.athletes.map((ath, idx) => ({
@@ -67,13 +64,35 @@ export const CoachDashboard = () => {
         risk: ath.risk_indicator || (ath.knowledge_score < 70 ? 'High Risk' : ath.tue_score < 60 ? 'TUE Risk' : 'Low Risk'),
         status: 'Active'
       }))
-    : [
-        { id: '1', name: 'Aarav Kumar', sport: 'Athletics', level: 'State', score: 84, tueScore: 54, streak: 7, risk: 'TUE Risk', status: 'Active' },
-        { id: '2', name: 'Priya Sharma', sport: 'Weightlifting', level: 'National', score: 78, tueScore: 80, streak: 5, risk: 'Low Risk', status: 'Active' },
-        { id: '3', name: 'Karthik Raja', sport: 'Football', level: 'District', score: 69, tueScore: 45, streak: 3, risk: 'High Risk', status: 'Active' },
-        { id: '4', name: 'Rahul Nair', sport: 'Swimming', level: 'International', score: 93, tueScore: 90, streak: 14, risk: 'Low Risk', status: 'Active' },
-        { id: '5', name: 'Sneha Patel', sport: 'Cricket', level: 'School', score: 55, tueScore: 40, streak: 2, risk: 'High Risk', status: 'Active' }
-      ];
+    : [];
+
+  if (loading && !academyData) {
+    return (
+      <div className="max-w-md mx-auto p-8 text-center space-y-3 bg-slate-900 border border-slate-800 rounded-3xl my-12 shadow-xl">
+        <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
+        <p className="text-sm font-bold text-white">Loading Coach & Academy Dashboard...</p>
+        <p className="text-xs text-slate-400">Fetching squad compliance records from PlayClean backend</p>
+      </div>
+    );
+  }
+
+  if (coachError && !academyData) {
+    return (
+      <div className="max-w-md mx-auto p-8 text-center space-y-4 bg-slate-900 border border-rose-800/60 rounded-3xl my-12 shadow-xl">
+        <AlertTriangle className="w-8 h-8 text-rose-400 mx-auto" />
+        <div>
+          <h3 className="text-base font-bold text-white">Unable to Load Coach Dashboard</h3>
+          <p className="text-xs text-rose-300 mt-1">{coachError}</p>
+        </div>
+        <button
+          onClick={loadCoachDashboard}
+          className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-bold cursor-pointer transition-colors"
+        >
+          Retry Connection
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-24 md:pb-8">
@@ -114,7 +133,7 @@ export const CoachDashboard = () => {
         </div>
         <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
           <span className="text-xs font-semibold text-slate-400 block mb-1">Active Alerts</span>
-          <div className="text-2xl font-bold text-rose-400 font-outfit">2 High Risk</div>
+          <div className="text-2xl font-bold text-rose-400 font-outfit">{riskAlerts.length} Alerts</div>
         </div>
       </div>
 

@@ -34,14 +34,42 @@ export const AppProvider = ({ children }) => {
     quizHistory: savedUser?.quizHistory || {},
     answeredQuestionIds: savedUser?.answeredQuestionIds || [],
     scenarioHistory: savedUser?.scenarioHistory || {},
+    scenarioAttempts: savedUser?.scenarioAttempts || [],
+    moduleProgress: savedUser?.moduleProgress || null,
     badges: savedUser?.badges || [],
     isLoggedIn: false
   });
 
+  const [isAuthLoading, setIsAuthLoading] = useState(Boolean(apiService.getToken()));
   const [currentView, setCurrentView] = useState('landing');
   const [language, setLanguage] = useState(localStorage.getItem('playclean_lang') || 'en');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [syncStatus, setSyncStatus] = useState(navigator.onLine ? 'ONLINE' : 'OFFLINE');
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    return localStorage.getItem('playclean_onboarded') !== 'true';
+  });
+  const [installPromptEvent, setInstallPromptEvent] = useState(null);
+
+  // Capture PWA Install Prompt Event
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+      console.log('[PWA] beforeinstallprompt captured and ready');
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  }, []);
+
+  const promptInstall = async () => {
+    if (!installPromptEvent) return false;
+    installPromptEvent.prompt();
+    const { outcome } = await installPromptEvent.userChoice;
+    console.log('[PWA] User response to install prompt:', outcome);
+    setInstallPromptEvent(null);
+    return outcome === 'accepted';
+  };
 
   // Network Status Monitor
   useEffect(() => {
@@ -67,13 +95,16 @@ export const AppProvider = ({ children }) => {
   // Validate and Restore Session with Backend /api/auth/me on Mount
   useEffect(() => {
     const token = apiService.getToken();
-    if (!token) return;
+    if (!token) {
+      setIsAuthLoading(false);
+      return;
+    }
 
     apiService.auth.me()
       .then(res => {
         if (res && res.success && res.user) {
           const u = res.user;
-          const profile = u.athleteProfile || u.coachProfile || {};
+          const profile = u.athleteProfile || u.coachProfile || u.profile || {};
           const sportName = profile.sport_id === 'sp-2' ? 'Weightlifting' :
                             profile.sport_id === 'sp-3' ? 'Football' :
                             profile.sport_id === 'sp-4' ? 'Cricket' :
@@ -105,6 +136,8 @@ export const AppProvider = ({ children }) => {
             quizHistory: prevSaved.quizHistory || {},
             answeredQuestionIds: mergedAnsweredIds,
             scenarioHistory: prevSaved.scenarioHistory || {},
+            scenarioAttempts: u.scenarioAttempts || prevSaved.scenarioAttempts || [],
+            moduleProgress: u.moduleProgress || prevSaved.moduleProgress || null,
             badges: u.badges || prevSaved.badges || [],
             isLoggedIn: true
           };
@@ -118,12 +151,20 @@ export const AppProvider = ({ children }) => {
           if (u.role === 'coach') setCurrentView('coach_dash');
           else if (u.role === 'admin') setCurrentView('admin_dash');
           else setCurrentView('dashboard');
+        } else {
+          apiService.setToken(null);
+          localStorage.removeItem('playclean_user');
+          setUser(prev => ({ ...prev, isLoggedIn: false }));
         }
       })
       .catch(err => {
         console.warn('[Session] Session restoration failed or expired:', err.message);
         apiService.setToken(null);
         localStorage.removeItem('playclean_user');
+        setUser(prev => ({ ...prev, isLoggedIn: false }));
+      })
+      .finally(() => {
+        setIsAuthLoading(false);
       });
   }, []);
 
@@ -139,7 +180,8 @@ export const AppProvider = ({ children }) => {
       apiService.setToken(token);
     }
 
-    const sport = userData.sport || (userData.profile && userData.profile.sport_id === 'sp-2' ? 'Weightlifting' : userData.profile && userData.profile.sport_id === 'sp-3' ? 'Football' : 'Athletics');
+    const profile = userData.profile || userData.athleteProfile || userData.coachProfile || {};
+    const sport = userData.sport || (profile.sport_id === 'sp-2' ? 'Weightlifting' : profile.sport_id === 'sp-3' ? 'Football' : profile.sport_id === 'sp-4' ? 'Cricket' : profile.sport_id === 'sp-5' ? 'Swimming' : 'Athletics');
     const icon = sport === 'Football' ? '⚽' : sport === 'Weightlifting' ? '🏋️' : sport === 'Swimming' ? '🏊' : sport === 'Cricket' ? '🏏' : '🏃';
 
     const mergedAnsweredIds = Array.from(new Set([
@@ -155,14 +197,16 @@ export const AppProvider = ({ children }) => {
       role: userData.role || user.role,
       sport: sport,
       sportIcon: icon,
-      athleteLevel: userData.athlete_level || userData.athleteLevel || (userData.profile && userData.profile.athlete_level) || 'State',
-      levelNum: (userData.profile && userData.profile.level_num) || user.levelNum || 1,
-      levelTitle: (userData.profile && userData.profile.level_title) || user.levelTitle || 'Level 1 — Rookie',
-      xp: (userData.profile && userData.profile.xp) ?? user.xp,
-      streak: (userData.profile && userData.profile.streak_count) ?? user.streak,
-      knowledgeScore: (userData.profile && userData.profile.knowledge_score) ?? user.knowledgeScore,
+      athleteLevel: userData.athlete_level || userData.athleteLevel || profile.athlete_level || 'State',
+      levelNum: profile.level_num || user.levelNum || 1,
+      levelTitle: profile.level_title || user.levelTitle || 'Level 1 — Rookie',
+      xp: profile.xp ?? user.xp,
+      streak: profile.streak_count ?? user.streak,
+      knowledgeScore: profile.knowledge_score ?? user.knowledgeScore,
       badges: userData.badges || user.badges || [],
       answeredQuestionIds: mergedAnsweredIds,
+      scenarioAttempts: userData.scenarioAttempts || user.scenarioAttempts || [],
+      moduleProgress: userData.moduleProgress || user.moduleProgress || null,
       isLoggedIn: true
     };
 
@@ -181,14 +225,32 @@ export const AppProvider = ({ children }) => {
   const logoutUser = () => {
     apiService.setToken(null);
     localStorage.removeItem('playclean_user');
-    setUser(prev => ({
-      ...prev,
-      isLoggedIn: false,
+    setUser({
       id: '',
       name: 'Athlete',
       email: '',
-      role: 'athlete'
-    }));
+      role: 'athlete',
+      sport: 'Athletics',
+      sportIcon: '🏃',
+      weightKg: 72,
+      heightCm: 178,
+      gender: 'Male',
+      age: 21,
+      athleteLevel: 'State',
+      levelNum: 1,
+      levelTitle: 'Level 1 — Rookie',
+      xp: 0,
+      streak: 1,
+      knowledgeScore: 70,
+      weakTopics: ['Medicine Safety'],
+      quizHistory: {},
+      answeredQuestionIds: [],
+      scenarioHistory: {},
+      scenarioAttempts: [],
+      moduleProgress: null,
+      badges: [],
+      isLoggedIn: false
+    });
     setCurrentView('landing');
   };
 
@@ -299,6 +361,36 @@ export const AppProvider = ({ children }) => {
     });
   };
 
+  const completeLearningModule = async (moduleId, options = {}) => {
+    try {
+      const res = await apiService.athlete.completeModule(moduleId, options);
+      if (res && res.success) {
+        if (res.updated_athlete) {
+          updateAthleteStats({
+            xp: res.updated_athlete.xp,
+            levelNum: res.updated_athlete.level_num,
+            levelTitle: res.updated_athlete.level_title,
+            streak: res.updated_athlete.streak_count,
+            knowledgeScore: res.updated_athlete.knowledge_score,
+            newlyUnlockedBadges: res.updated_athlete.newly_unlocked_badges,
+            badges: res.updated_athlete.all_badges
+          });
+        }
+        setUser(prev => {
+          const updated = {
+            ...prev,
+            moduleProgress: res.user_progress || prev.moduleProgress
+          };
+          localStorage.setItem('playclean_user', JSON.stringify(updated));
+          return updated;
+        });
+        return res;
+      }
+    } catch (err) {
+      console.error('Failed to complete module:', err);
+    }
+  };
+
   const activeSportContent = getSportContent(user);
 
   return (
@@ -315,11 +407,17 @@ export const AppProvider = ({ children }) => {
       t,
       isOnline,
       syncStatus,
+      showOnboarding,
+      setShowOnboarding,
       addXp,
+      isAuthLoading,
       activeSportContent,
       recordQuizResult,
       recordScenarioResult,
-      updateAthleteStats
+      updateAthleteStats,
+      completeLearningModule,
+      isInstallable: Boolean(installPromptEvent),
+      promptInstall
     }}>
       {children}
     </AppContext.Provider>

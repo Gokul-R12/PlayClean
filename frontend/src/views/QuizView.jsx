@@ -23,22 +23,30 @@ export const QuizView = () => {
     setIsGeneratingAiQ(true);
     setAiGenError('');
     try {
-      const res = await apiService.ai.generateQuiz({
+      const weakCategory = user.weakTopics?.[0]?.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'strict_liability';
+      const res = await apiService.ai.generateGroundedQuiz({
+        topic: weakCategory,
+        topic_category: weakCategory,
         sport: user.sport,
-        athlete_level: user.athleteLevel || 'State',
-        weak_topic: user.weakTopics?.[0] || 'Medicine Safety',
         difficulty: 'MEDIUM'
       });
 
-      if (res && res.success && res.quiz) {
+      if (res && res.success && res.question) {
+        const q = res.question;
         const generated = {
-          id: res.quiz.id || `q-ai-${Date.now()}`,
-          topic: res.quiz.topic || 'AI Personalized Challenge',
-          question: res.quiz.question,
-          options: res.quiz.options,
-          correctIndex: res.quiz.correct_index ?? 0,
-          explanation: res.quiz.explanation,
-          xp: 150
+          id: q.question_id || `q-rag-${Date.now()}`,
+          topic: q.topic || 'Grounded Anti-Doping Regulation',
+          topic_category: q.topic_category || weakCategory,
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correct_option_index ?? 0,
+          explanation: q.explanation,
+          xp: 150,
+          source_document: q.source_document,
+          source_page: q.source_page,
+          source_citation: q.source_citation,
+          grounding_quote: q.grounding_quote,
+          disclaimer: q.disclaimer
         };
         setQuestions(prev => [...prev, generated]);
         setCurrentIndex(rawQuestions.length);
@@ -47,22 +55,33 @@ export const QuizView = () => {
         setSubmissionFeedback(null);
         confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
       } else {
-        setAiGenError('AI question generator unavailable right now.');
+        setAiGenError('Grounded question generator unavailable right now.');
       }
     } catch (err) {
-      setAiGenError('Could not generate AI question (Service offline).');
+      setAiGenError('Could not generate grounded question (Service offline).');
     } finally {
       setIsGeneratingAiQ(false);
     }
   };
 
-  // Load questions from backend API or fallback to local sport-specific questions
-  useEffect(() => {
-    let isMounted = true;
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [isOfflineMode, setIsOfflineMode] = useState(!navigator.onLine);
+
+  const loadQuestions = () => {
+    setIsLoading(true);
+    setLoadError('');
+    setIsOfflineMode(!navigator.onLine);
+
+    if (!navigator.onLine) {
+      useFallbackQuestions();
+      setIsLoading(false);
+      return;
+    }
 
     apiService.quizzes.getQuestions()
       .then(res => {
-        if (isMounted && res && res.success && Array.isArray(res.questions) && res.questions.length > 0) {
+        if (res && res.success && Array.isArray(res.questions) && res.questions.length > 0) {
           const formatted = res.questions.map(q => ({
             id: q.id,
             topic: q.topic,
@@ -70,17 +89,29 @@ export const QuizView = () => {
             options: q.options_json,
             correctIndex: q.correct_option_index,
             explanation: q.explanation,
-            xp: q.xp_reward || 100
+            xp: q.xp_reward || 100,
+            source_document: q.source_document,
+            source_page: q.source_page,
+            source_citation: q.source_citation,
+            grounding_quote: q.grounding_quote
           }));
           setQuestions(formatted);
-        } else if (isMounted) {
-          useFallbackQuestions();
+        } else {
+          setLoadError(res?.message || 'No quiz questions currently available from the database.');
         }
       })
       .catch(err => {
-        console.warn('Could not fetch quiz questions from server, using local curriculum:', err.message);
-        if (isMounted) useFallbackQuestions();
+        console.warn('Could not fetch quiz questions from server:', err.message);
+        setLoadError(err.message || 'Failed to connect to backend quiz service.');
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
+  };
+
+  useEffect(() => {
+    loadQuestions();
+  }, []);
 
     function useFallbackQuestions() {
       const fallback = activeSportContent.quizzes && activeSportContent.quizzes.length > 0 ? activeSportContent.quizzes : [
@@ -111,11 +142,6 @@ export const QuizView = () => {
       ];
       setQuestions(fallback);
     }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [activeSportContent, user.sport]);
 
   const rawQuestions = questions.length > 0 ? questions : (activeSportContent.quizzes || []);
   const currentRawQ = rawQuestions[currentIndex] || {};
@@ -162,7 +188,11 @@ export const QuizView = () => {
       options_json: Array.isArray(optionsArray) ? optionsArray : ['Option A', 'Option B', 'Option C', 'Option D'],
       correct_option_index: currentRawQ.correctIndex ?? 0,
       explanation: typeof currentRawQ.explanation === 'object' ? (currentRawQ.explanation.en || Object.values(currentRawQ.explanation)[0]) : currentRawQ.explanation,
-      xp_reward: currentRawQ.xp || 100
+      xp_reward: currentRawQ.xp || 100,
+      source_document: currentRawQ.source_document || currentRawQ.sourceDocument || null,
+      source_page: currentRawQ.source_page || currentRawQ.sourcePage || null,
+      source_citation: currentRawQ.source_citation || currentRawQ.sourceCitation || null,
+      grounding_quote: currentRawQ.grounding_quote || currentRawQ.groundingQuote || null
     };
 
     try {
@@ -236,6 +266,44 @@ export const QuizView = () => {
     setScore(0);
     setIsCompleted(false);
   };
+
+  if (isLoading && rawQuestions.length === 0) {
+    return (
+      <div className="max-w-md mx-auto p-8 text-center space-y-3 bg-slate-900 border border-slate-800 rounded-3xl my-12 shadow-xl">
+        <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
+        <p className="text-sm font-bold text-white">Loading Anti-Doping Quiz Questions...</p>
+        <p className="text-xs text-slate-400">Fetching verified questions from PlayClean MySQL database</p>
+      </div>
+    );
+  }
+
+  if (loadError && rawQuestions.length === 0) {
+    return (
+      <div className="max-w-md mx-auto p-8 text-center space-y-4 bg-slate-900 border border-rose-800/60 rounded-3xl my-12 shadow-xl">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-950 text-rose-400 flex items-center justify-center border border-rose-800">
+          <XCircle className="w-6 h-6" />
+        </div>
+        <div>
+          <h3 className="text-base font-bold text-white">Unable to Load Quiz Questions</h3>
+          <p className="text-xs text-rose-300 mt-1">{loadError}</p>
+        </div>
+        <div className="flex gap-2 justify-center">
+          <button
+            onClick={loadQuestions}
+            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-bold cursor-pointer transition-colors"
+          >
+            Retry Connection
+          </button>
+          <button
+            onClick={() => setCurrentView('dashboard')}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold cursor-pointer transition-colors"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (isCompleted) {
     return (
@@ -421,6 +489,34 @@ export const QuizView = () => {
                 )}
               </div>
               <p className="text-slate-300 mt-1">{explanationText}</p>
+
+              {/* Official Source Grounding Citation Badge */}
+              {(currentRawQ.source_citation || currentRawQ.sourceCitation) && (
+                <div className="mt-2.5 pt-2 border-t border-slate-800/80 space-y-1.5">
+                  <div className="flex items-center justify-between flex-wrap gap-1">
+                    <span className="inline-flex items-center space-x-1.5 font-bold text-emerald-400 text-[11px]">
+                      <span>📜</span>
+                      <span>Verified Source: {currentRawQ.source_citation || currentRawQ.sourceCitation}</span>
+                    </span>
+                    {(currentRawQ.source_page || currentRawQ.sourcePage) && (
+                      <span className="text-[10px] bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-mono text-slate-400">
+                        Page {currentRawQ.source_page || currentRawQ.sourcePage}
+                      </span>
+                    )}
+                  </div>
+
+                  {(currentRawQ.grounding_quote || currentRawQ.groundingQuote) && (
+                    <blockquote className="pl-2 border-l-2 border-emerald-500/50 text-[11px] italic text-slate-400">
+                      "{currentRawQ.grounding_quote || currentRawQ.groundingQuote}"
+                    </blockquote>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Regulatory Educational Disclaimer */}
+            <div className="px-3 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-[10px] text-slate-400">
+              <span className="font-semibold text-slate-300">Regulatory Standard:</span> Questions are source-grounded in official WADA / NADA India publications. Not personal medical clearance.
             </div>
 
             {submissionFeedback?.newly_unlocked_badges && submissionFeedback.newly_unlocked_badges.length > 0 && (

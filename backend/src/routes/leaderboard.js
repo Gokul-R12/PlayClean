@@ -1,6 +1,5 @@
 import express from 'express';
 import { repository } from '../db/repository.js';
-import { db as memoryDb } from '../db.js';
 
 const router = express.Router();
 

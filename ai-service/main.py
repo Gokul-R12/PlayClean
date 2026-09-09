@@ -3,7 +3,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any, List
 
-from app.services.quiz_generator import generate_personalized_question
+from app.services.quiz_generator import generate_personalized_question, GroundedQuizGenerator
+from app.services.lesson_service import GroundedLessonService
 from app.services.gap_analyzer import analyze_knowledge_gaps
 from app.rag.wada_knowledge_base import retrieve_grounded_context
 from app.rag.retriever import SemanticRetriever
@@ -22,12 +23,26 @@ _retriever: Optional[SemanticRetriever] = None
 _rag_service: Optional[RAGService] = None
 _vector_store: Optional[VectorStore] = None
 _registry: Optional[IngestionRegistry] = None
+_lesson_service: Optional[GroundedLessonService] = None
+_quiz_generator: Optional[GroundedQuizGenerator] = None
 
 def get_retriever() -> SemanticRetriever:
     global _retriever
     if _retriever is None:
         _retriever = SemanticRetriever()
     return _retriever
+
+def get_lesson_service() -> GroundedLessonService:
+    global _lesson_service
+    if _lesson_service is None:
+        _lesson_service = GroundedLessonService(retriever=get_retriever())
+    return _lesson_service
+
+def get_quiz_generator() -> GroundedQuizGenerator:
+    global _quiz_generator
+    if _quiz_generator is None:
+        _quiz_generator = GroundedQuizGenerator(retriever=get_retriever())
+    return _quiz_generator
 
 def get_rag_service() -> RAGService:
     global _rag_service
@@ -65,6 +80,12 @@ class KnowledgeSearchRequest(BaseModel):
     query: str = Field(..., min_length=1, description="Search query")
     top_k: int = Field(default=5, ge=1, le=20, description="Max passages to return")
     min_score: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Minimum similarity threshold")
+
+class GroundedQuizRequest(BaseModel):
+    topic: Optional[str] = None
+    topic_category: Optional[str] = None
+    difficulty: str = "MEDIUM"
+    sport: Optional[str] = None
 
 class AIAskRequest(BaseModel):
     question: str = Field(..., min_length=1, description="Athlete anti-doping question")
@@ -172,6 +193,50 @@ def analyze_gap(req: GapAnalysisRequest):
 def grounded_facts(topic: str = "Strict Liability", sport: str = "Athletics"):
     facts = retrieve_grounded_context(topic, sport)
     return {"success": True, "data": facts}
+
+# ==========================================
+# SOURCE-GROUNDED RAG LEARNING & QUIZ PIPELINE
+# ==========================================
+
+@app.get("/api/ai/grounded-modules")
+def list_grounded_modules():
+    """Lists all registered curriculum modules and their grounding availability."""
+    try:
+        svc = get_lesson_service()
+        return {"success": True, "modules": svc.list_available_topics()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/ai/grounded-module/{topic_slug}")
+def get_grounded_module(topic_slug: str):
+    """
+    Returns an authoritative learning module synthesized directly from official WADA/NADA PDFs.
+    Returns is_available: False if evidence is insufficient, refusing to hallucinate.
+    """
+    try:
+        svc = get_lesson_service()
+        lesson = svc.get_grounded_lesson(topic_slug)
+        return {"success": True, "module": lesson}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/ai/generate-grounded-quiz")
+def generate_grounded_quiz(req: GroundedQuizRequest):
+    """
+    Generates a scenario-based anti-doping quiz question directly grounded in official PDFs.
+    Includes exact citation, document name, page number, and verbatim grounding quote.
+    """
+    try:
+        gen = get_quiz_generator()
+        cat = req.topic_category or req.topic
+        question = gen.generate_quiz_question(
+            topic_category=cat,
+            difficulty=req.difficulty,
+            sport=req.sport
+        )
+        return {"success": True, "question": question}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate grounded quiz: {str(e)}")
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
-import { Shield, Sparkles, BookOpen, Camera, Award, ChevronRight, Check } from 'lucide-react';
+import { Shield, Sparkles, BookOpen, Camera, Award, ChevronRight, Check, X } from 'lucide-react';
 
 export const OnboardingModal = () => {
-  const { showOnboarding, setShowOnboarding, setUser, changeLanguage } = useApp();
+  const { showOnboarding, setShowOnboarding, user, setUser, changeLanguage } = useApp();
   const [step, setStep] = useState(1);
   const [selectedSport, setSelectedSport] = useState('Athletics');
   const [selectedLevel, setSelectedLevel] = useState('State');
   const [selectedLang, setSelectedLang] = useState('en');
 
-  if (!showOnboarding) return null;
+  if (!showOnboarding || !user?.isLoggedIn || user?.role !== 'athlete') return null;
+
+  const handleDismiss = () => {
+    localStorage.setItem('playclean_onboarded', 'true');
+    setShowOnboarding(false);
+  };
 
   const slides = [
     {
@@ -62,6 +67,16 @@ export const OnboardingModal = () => {
     <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden">
         
+        {/* Dismiss / Skip Button */}
+        <button
+          onClick={handleDismiss}
+          className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 transition-colors z-10 text-xs font-bold flex items-center space-x-1 cursor-pointer"
+          title="Skip Onboarding"
+        >
+          <span>Skip</span>
+          <X className="w-3.5 h-3.5" />
+        </button>
+
         {step <= 5 ? (
           /* Slide View */
           <div className="text-center py-4">

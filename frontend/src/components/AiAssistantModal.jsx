@@ -41,7 +41,7 @@ export const AiAssistantModal = ({ isOpen, onClose }) => {
       }
     } catch (err) {
       console.warn('AI Assistant error:', err.message);
-      if (err.message?.includes('502') || err.message?.includes('503') || err.message?.includes('504') || err.message?.includes('Failed to fetch')) {
+      if (err.data?.isAiServiceOffline || err.status === 502 || err.status === 503 || err.status === 504 || err.isOffline || err.message?.includes('502') || err.message?.includes('503') || err.message?.includes('504') || err.message?.includes('Failed to fetch') || err.message?.includes('offline')) {
         setErrorState('offline');
       } else {
         setErrorState('error');
@@ -208,7 +208,7 @@ export const AiAssistantModal = ({ isOpen, onClose }) => {
                 </p>
 
                 {/* Insufficient Grounding Banner */}
-                {response.answer && response.answer.includes('does not contain specific verified guidance') && (
+                {((response.grounded === false) || (response.answer && response.answer.includes('does not contain specific verified guidance'))) && (
                   <div className="bg-amber-950/40 border border-amber-800/60 p-2.5 rounded-xl text-[11px] text-amber-200 flex items-center space-x-2">
                     <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                     <span>Safety Refusal: Insufficient grounded evidence in official files.</span>
@@ -268,6 +268,15 @@ export const AiAssistantModal = ({ isOpen, onClose }) => {
 
           </div>
         )}
+
+        {/* Educational Non-Diagnostic Disclaimer */}
+        <div className="pt-2 border-t border-slate-800 text-[10px] text-slate-400 flex items-center justify-between shrink-0">
+          <span className="flex items-center space-x-1.5 leading-tight">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Educational Anti-Doping Assistant — Informational only, not diagnostic evaluation. Always consult medical staff.</span>
+          </span>
+          <span className="hidden sm:inline font-bold text-slate-500 uppercase tracking-widest text-[9px]">WADA 2026</span>
+        </div>
 
       </div>
     </div>

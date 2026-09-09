@@ -124,18 +124,29 @@ class PDFExtractor:
         total_chars = 0
         scanned_pages_count = 0
 
-        # Read native PDF metadata
+        # Read native PDF metadata and authoritative document metadata
+        from app.rag.document_metadata import get_document_metadata
+        official_meta = get_document_metadata(filename)
+
         pdf_meta = doc.metadata or {}
         doc_metadata = {
-            "title": pdf_meta.get("title") or filename.replace(".pdf", ""),
-            "author": pdf_meta.get("author") or "NADA India",
+            "title": official_meta.get("title") or pdf_meta.get("title") or filename.replace(".pdf", ""),
+            "short_title": official_meta.get("short_title") or filename.replace(".pdf", ""),
+            "author": official_meta.get("organization") or pdf_meta.get("author") or "NADA India",
+            "organization": official_meta.get("organization") or "National Anti-Doping Agency India (NADA)",
             "subject": pdf_meta.get("subject"),
             "keywords": pdf_meta.get("keywords"),
             "creator": pdf_meta.get("creator"),
             "creation_date": pdf_meta.get("creationDate"),
             "mod_date": pdf_meta.get("modDate"),
             "total_pages": total_pages,
-            "source": "NADA India",
+            "source": official_meta.get("source") or "NADA India",
+            "authority": official_meta.get("authority") or "NADA India / WADA International Standard",
+            "effective_date": official_meta.get("effective_date") or "2026-01-01",
+            "publication_date": official_meta.get("publication_date") or "2026-01-01",
+            "source_url": official_meta.get("source_url") or "https://www.nadaindia.org/",
+            "official_citation": official_meta.get("official_citation") or f"Official Anti-Doping Document ({filename})",
+            "primary_topics": official_meta.get("primary_topics") or ["general"],
             "document": filename,
         }
 
@@ -152,14 +163,15 @@ class PDFExtractor:
 
                 if is_scanned:
                     scanned_pages_count += 1
-                    # Attempt OCR fallback hook if page is empty/scanned
-                    pix = page.get_pixmap()
-                    ocr_text = self.ocr_extractor.extract_text_from_image(pix.tobytes())
-                    if ocr_text:
-                        cleaned_text = self.clean_text(ocr_text)
-                        char_count = len(cleaned_text)
-                        word_count = len(cleaned_text.split())
-                        is_scanned = False
+                    # Attempt OCR fallback hook if page is empty/scanned and OCR engine is active
+                    if getattr(self.ocr_extractor, "_ocr_available", False):
+                        pix = page.get_pixmap()
+                        ocr_text = self.ocr_extractor.extract_text_from_image(pix.tobytes())
+                        if ocr_text:
+                            cleaned_text = self.clean_text(ocr_text)
+                            char_count = len(cleaned_text)
+                            word_count = len(cleaned_text.split())
+                            is_scanned = False
 
                 pages.append(ExtractedPage(
                     page_number=page_num,

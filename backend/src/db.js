@@ -19,6 +19,7 @@ class DatabaseStore {
     this.user_badges = [];
     this.scan_results = [];
     this.audit_logs = [];
+    this.module_progress = [];
     
     this.seedDefaults();
   }

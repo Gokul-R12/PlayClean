@@ -69,11 +69,7 @@ router.put('/profile', authenticateToken, requireRole('athlete', 'admin'), async
     const { sport_id, athlete_level, preferred_language } = req.body;
 
     if (preferred_language) {
-      // update language if user exists
-      const user = await repository.users.findById(userId);
-      if (user) {
-        user.preferred_language = preferred_language;
-      }
+      await repository.users.update(userId, { preferred_language });
     }
 
     const updates = {};
@@ -149,4 +145,40 @@ router.get('/recommendations', authenticateToken, requireRole('athlete', 'admin'
   }
 });
 
+// Get Learning Modules & Progress
+router.get('/modules', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const progressData = await repository.modules.getUserProgress(userId);
+    res.json({
+      success: true,
+      ...progressData
+    });
+  } catch (error) {
+    console.error('Get modules error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Complete Module
+router.post('/modules/:id/complete', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+    const { completed_lessons, score, xp_earned } = req.body;
+
+    const result = await repository.modules.completeModule(userId, id, {
+      completed_lessons,
+      score,
+      xp_earned
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Complete module error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 export default router;
+

@@ -57,14 +57,19 @@ class VectorStore:
         documents = [c.text for c in chunks]
         metadatas = [self._sanitize_metadata({
             "document": c.document,
+            "document_title": getattr(c, "document_title", c.document),
+            "organization": getattr(c, "organization", c.source),
             "page": c.page,
             "source": c.source,
             "topic": c.topic or "General",
+            "topic_category": getattr(c, "topic_category", "general"),
             "chunk_index": c.chunk_index,
             "version": c.version or "",
             "effective_date": c.effective_date or "",
             "last_verified": c.last_verified,
-            "source_url": c.source_url or ""
+            "source_url": c.source_url or "",
+            "official_citation": getattr(c, "official_citation", f"{c.document}, Page {c.page}"),
+            "content_hash": getattr(c, "content_hash", "")
         }) for c in chunks]
 
         batch_size = 100
@@ -143,11 +148,33 @@ class VectorStore:
     def get_stats(self) -> Dict[str, Any]:
         """Returns statistical overview of the vector store."""
         count = self.collection.count()
-        docs = self.get_document_names()
+        data = self.collection.get(include=["metadatas"])
+        metas = data.get("metadatas", [])
+        
+        doc_counts: Dict[str, int] = {}
+        topic_counts: Dict[str, int] = {}
+        org_counts: Dict[str, int] = {}
+
+        for m in metas:
+            if not m:
+                continue
+            doc = m.get("document", "Unknown")
+            doc_counts[doc] = doc_counts.get(doc, 0) + 1
+
+            topic = m.get("topic_category") or m.get("topic") or "general"
+            topic_counts[topic] = topic_counts.get(topic, 0) + 1
+
+            org = m.get("organization") or m.get("source") or "NADA India"
+            org_counts[org] = org_counts.get(org, 0) + 1
+
+        docs = sorted(list(doc_counts.keys()))
         return {
             "collection_name": self.collection_name,
             "total_chunks": count,
             "total_documents": len(docs),
             "documents": docs,
+            "document_counts": doc_counts,
+            "topic_counts": topic_counts,
+            "organization_counts": org_counts,
             "persist_dir": self.persist_dir
         }

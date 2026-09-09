@@ -4,8 +4,8 @@ import { Shield, User, Mail, Lock, ChevronRight, AlertCircle, RefreshCw } from '
 import apiService from '../services/api';
 
 export const AuthView = () => {
-  const { loginUser, changeLanguage } = useApp();
-  const [authMode, setAuthMode] = useState('register'); // register | login
+  const { loginUser, changeLanguage, setCurrentView } = useApp();
+  const [authMode, setAuthMode] = useState('login'); // default to login for fast access
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -393,8 +393,51 @@ export const AuthView = () => {
                 <span>SIGN IN TO DASHBOARD</span>
               )}
             </button>
+
+            {/* Quick Demo Credentials for Fast Testing */}
+            <div className="pt-3 border-t border-slate-800 space-y-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                Quick Select Demo Account (MySQL Seeded):
+              </span>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFormData(f => ({ ...f, email: 'aarav@playclean.org', password: 'password123' }))}
+                  className="bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2 rounded-xl text-left transition-colors cursor-pointer"
+                >
+                  <span className="block font-bold text-white text-[11px]">Athlete</span>
+                  <span className="block text-[9px] text-slate-400 truncate">aarav@playclean.org</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormData(f => ({ ...f, email: 'coach@nsa.org', password: 'password123' }))}
+                  className="bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2 rounded-xl text-left transition-colors cursor-pointer"
+                >
+                  <span className="block font-bold text-emerald-400 text-[11px]">Coach</span>
+                  <span className="block text-[9px] text-slate-400 truncate">coach@nsa.org</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormData(f => ({ ...f, email: 'admin@playclean.org', password: 'password123' }))}
+                  className="bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2 rounded-xl text-left transition-colors cursor-pointer"
+                >
+                  <span className="block font-bold text-amber-400 text-[11px]">Admin</span>
+                  <span className="block text-[9px] text-slate-400 truncate">admin@playclean.org</span>
+                </button>
+              </div>
+            </div>
           </form>
         )}
+
+        <div className="text-center pt-2">
+          <button
+            type="button"
+            onClick={() => setCurrentView('landing')}
+            className="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+          >
+            ← Back to Landing Page
+          </button>
+        </div>
 
       </div>
     </div>

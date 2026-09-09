@@ -8,16 +8,9 @@ export const AdminDashboard = () => {
   const [showAddSubstanceModal, setShowAddSubstanceModal] = useState(false);
 
   // Live state
-  const [metrics, setMetrics] = useState({
-    total_users: 520,
-    total_athletes: 480,
-    total_coaches: 25,
-    total_academies: 5,
-    total_quizzes_completed: 2450,
-    total_scans_performed: 890,
-    total_substances_in_db: 10,
-    platform_compliance_rate: 86
-  });
+  const [metrics, setMetrics] = useState(null);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+  const [adminError, setAdminError] = useState('');
   const [users, setUsers] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
   const [substances, setSubstances] = useState([]);
@@ -48,17 +41,28 @@ export const AdminDashboard = () => {
     health_risks: ''
   });
 
-  useEffect(() => {
-    let isMounted = true;
+  const loadMetrics = () => {
+    setMetricsLoading(true);
+    setAdminError('');
     apiService.admin.getMetrics()
       .then(res => {
-        if (isMounted && res && res.success && res.metrics) {
+        if (res && res.success && res.metrics) {
           setMetrics(res.metrics);
+        } else {
+          setAdminError(res?.message || 'Failed to retrieve administrative metrics.');
         }
       })
-      .catch(err => console.warn('Admin metrics error:', err.message));
+      .catch(err => {
+        console.warn('Admin metrics error:', err.message);
+        setAdminError(err.message || 'Access denied or server error while loading admin metrics.');
+      })
+      .finally(() => {
+        setMetricsLoading(false);
+      });
+  };
 
-    return () => { isMounted = false; };
+  useEffect(() => {
+    loadMetrics();
   }, []);
 
   useEffect(() => {
@@ -217,24 +221,45 @@ export const AdminDashboard = () => {
       {/* Tab Contents: Metrics */}
       {activeTab === 'metrics' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-              <span className="text-xs font-semibold text-slate-400 block mb-1">Total Platform Users</span>
-              <div className="text-3xl font-black text-white font-outfit">{metrics.total_users}</div>
+          {adminError && (
+            <div className="p-4 bg-rose-950/80 border border-rose-800 rounded-2xl flex items-center justify-between text-xs text-rose-300">
+              <span>{adminError}</span>
+              <button
+                onClick={loadMetrics}
+                className="px-3 py-1 bg-rose-900 hover:bg-rose-800 text-white rounded-xl font-bold cursor-pointer transition-colors"
+              >
+                Retry
+              </button>
             </div>
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-              <span className="text-xs font-semibold text-slate-400 block mb-1">Registered Athletes</span>
-              <div className="text-3xl font-black text-emerald-400 font-outfit">{metrics.total_athletes}</div>
+          )}
+
+          {metricsLoading && (
+            <div className="py-12 text-center space-y-2">
+              <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin mx-auto" />
+              <p className="text-xs text-slate-400">Loading live administrative metrics from MySQL...</p>
             </div>
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-              <span className="text-xs font-semibold text-slate-400 block mb-1">Quizzes Completed</span>
-              <div className="text-3xl font-black text-blue-400 font-outfit">{metrics.total_quizzes_completed}</div>
+          )}
+
+          {!metricsLoading && metrics && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
+                <span className="text-xs font-semibold text-slate-400 block mb-1">Total Platform Users</span>
+                <div className="text-3xl font-black text-white font-outfit">{metrics.total_users ?? 0}</div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
+                <span className="text-xs font-semibold text-slate-400 block mb-1">Registered Athletes</span>
+                <div className="text-3xl font-black text-emerald-400 font-outfit">{metrics.total_athletes ?? 0}</div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
+                <span className="text-xs font-semibold text-slate-400 block mb-1">Quizzes Completed</span>
+                <div className="text-3xl font-black text-blue-400 font-outfit">{metrics.total_quizzes_completed ?? 0}</div>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
+                <span className="text-xs font-semibold text-slate-400 block mb-1">OCR Scans Performed</span>
+                <div className="text-3xl font-black text-amber-400 font-outfit">{metrics.total_scans_performed ?? 0}</div>
+              </div>
             </div>
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-              <span className="text-xs font-semibold text-slate-400 block mb-1">OCR Scans Performed</span>
-              <div className="text-3xl font-black text-amber-400 font-outfit">{metrics.total_scans_performed}</div>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
@@ -257,14 +282,14 @@ export const AdminDashboard = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
-                {(users.length > 0 ? users : [
-                  { id: '1', name: 'Dr. Rajesh Sharma', email: 'admin@playclean.org', role: 'admin', language: 'en' },
-                  { id: '2', name: 'Coach Vikram Singh', email: 'coach@nsa.org', role: 'coach', language: 'ta' },
-                  { id: '3', name: 'Aarav Kumar', email: 'aarav@playclean.org', role: 'athlete', language: 'en' },
-                  { id: '4', name: 'Priya Sharma', email: 'priya@playclean.org', role: 'athlete', language: 'hi' }
-                ]).map((u, i) => (
+                {!loading && users.length === 0 && (
+                  <tr>
+                    <td colSpan="5" className="p-6 text-center text-slate-400">No users found in database.</td>
+                  </tr>
+                )}
+                {users.map((u, i) => (
                   <tr key={u.id || i} className="hover:bg-slate-850/60">
-                    <td className="p-3 font-bold text-white">{u.name}</td>
+                    <td className="p-3 font-bold text-white">{u.full_name || u.name}</td>
                     <td className="p-3 text-slate-400">{u.email}</td>
                     <td className="p-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
@@ -275,7 +300,7 @@ export const AdminDashboard = () => {
                         {u.role}
                       </span>
                     </td>
-                    <td className="p-3 uppercase">{u.language}</td>
+                    <td className="p-3 uppercase">{u.preferred_language || u.language || 'en'}</td>
                     <td className="p-3 text-right text-emerald-400 font-semibold">Active</td>
                   </tr>
                 ))}

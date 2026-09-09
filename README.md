@@ -24,24 +24,30 @@ PlayClean is an AI-powered gamified anti-doping awareness and compliance-support
 PlayClean-main/
 ├── backend/                  # Node.js + Express REST API
 │   ├── src/
-│   │   ├── controllers/      # Auth, Athlete, Quiz, Game, Scanner, Substance, Coach, Admin
+│   │   ├── db/               # MySQL connection pooling, repository layer, & init scripts
+│   │   │   ├── connection.js # MySQL pool, DATABASE_URL/env parsing, fail-safe logic
+│   │   │   ├── repository.js # Relational data access layer for all models
+│   │   │   └── initDb.js     # Automated MySQL schema & seed runner
 │   │   ├── middleware/       # JWT Auth & Role-Based Authorization
-│   │   ├── routes/           # REST API routes
-│   │   ├── db.js             # Data store with MySQL/SQLite fallback & demo seed
+│   │   ├── routes/           # REST API routes (quizzes, scanner, games, auth, admin)
+│   │   ├── db.js             # Explicit local-development fallback in-memory store
 │   │   └── server.js         # Express server entry point
 │   ├── package.json
 │   └── .env.example
 │
 ├── ai-service/               # Python FastAPI AI Engine
 │   ├── app/
-│   │   ├── rag/              # Verified WADA/NADA 2026 RAG Knowledge Base
+│   │   ├── rag/              # Verified WADA/NADA 2026 RAG Knowledge Base (ChromaDB)
 │   │   ├── services/         # Quiz generator, scenario engine, gap analyzer
 │   │   └── main.py           # FastAPI server entry point
 │   └── requirements.txt
 │
 ├── database/
-│   ├── schema.sql            # Relational database schema
-│   └── seed.sql              # Demo data (10+ athletes, coaches, quizzes, substances, badges)
+│   ├── schema.sql            # Primary MySQL 8.0+ schema (InnoDB, utf8mb4)
+│   └── seed.sql              # Baseline seed data (sports, academies, substances, badges, users)
+│
+├── docs/
+│   └── database.md           # Database architecture, configuration & lifecycle guide
 │
 ├── frontend/                 # React + Vite + Tailwind CSS Mobile & Web App
 │   ├── src/
@@ -56,15 +62,25 @@ PlayClean-main/
 
 ---
 
+## 🏛️ Database Architecture
+
+- **Primary Application Database**: **MySQL (8.0+)** is the sole primary application database for all structured relational data (users, athlete & coach profiles, substances, medicine verification, quizzes, games, and audit history).
+- **Secondary Databases**: SQLite, PostgreSQL, and MongoDB are **not used**.
+- **Vector Knowledge Base**: **ChromaDB** is used exclusively by the Python FastAPI service (`ai-service/`) for dense vector embeddings of official 2026 WADA/NADA anti-doping documents.
+- **Local Fallback**: An in-memory store is provided strictly as an explicit fallback during local development when MySQL is not running. In production (`NODE_ENV=production`), startup safely halts if MySQL is unavailable.
+- Detailed documentation: [docs/database.md](docs/database.md).
+
+---
+
 ## 🚀 Quick Start Guide
 
-### 1. Frontend Setup & Launch
+### 1. Database Initialization (MySQL)
+Ensure your MySQL server is running and configure `.env` (using `DATABASE_URL` or `MYSQL_*` variables). Then run:
 ```bash
-cd frontend
-npm install
-npm run dev
+cd backend
+npm run db:init
 ```
-Open your browser at `http://localhost:5173`.
+*(Tip: Use `npm run db:reset` to recreate and re-seed from scratch).*
 
 ### 2. Backend API Setup (Node.js)
 ```bash
@@ -72,9 +88,17 @@ cd backend
 npm install
 npm run dev
 ```
-Running on `http://localhost:5000`.
+Running on `http://localhost:5000`. Health check at `http://localhost:5000/api/health`.
 
-### 3. AI Service Setup (Python FastAPI)
+### 3. Frontend Setup & Launch
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open your browser at `http://localhost:5173`.
+
+### 4. AI Service Setup (Python FastAPI)
 ```bash
 cd ai-service
 pip install -r requirements.txt

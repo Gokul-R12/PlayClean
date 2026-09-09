@@ -190,4 +190,60 @@ router.get('/knowledge/stats', async (req, res) => {
   }
 });
 
+// 7. Grounded Learning Modules Curriculum List
+router.get('/grounded-modules', async (req, res) => {
+  try {
+    const result = await forwardToAiService('/api/ai/grounded-modules', { method: 'GET', timeout: 5000 });
+    res.json(result);
+  } catch (err) {
+    const status = err.statusCode || 502;
+    res.status(status).json({
+      success: false,
+      message: err.message || 'Failed to fetch grounded modules list',
+      isAiServiceOffline: true
+    });
+  }
+});
+
+// 8. Grounded Learning Module Details (with citations & quotes)
+router.get('/grounded-module/:topic', async (req, res) => {
+  try {
+    const topic = encodeURIComponent(req.params.topic);
+    const result = await forwardToAiService(`/api/ai/grounded-module/${topic}`, { method: 'GET', timeout: 8000 });
+    res.json(result);
+  } catch (err) {
+    const status = err.statusCode || 502;
+    res.status(status).json({
+      success: false,
+      message: err.message || `Failed to fetch grounded module for ${req.params.topic}`,
+      isAiServiceOffline: true
+    });
+  }
+});
+
+// 9. Generate Grounded Quiz Question (with official citation)
+router.post('/generate-grounded-quiz', async (req, res) => {
+  const { topic, topic_category, difficulty, sport } = req.body;
+  try {
+    const result = await forwardToAiService('/api/ai/generate-grounded-quiz', {
+      method: 'POST',
+      body: JSON.stringify({
+        topic: topic || null,
+        topic_category: topic_category || topic || null,
+        difficulty: difficulty || 'MEDIUM',
+        sport: sport || 'Athletics'
+      }),
+      timeout: 8000
+    });
+    res.json(result);
+  } catch (err) {
+    const status = err.statusCode || 502;
+    res.status(status).json({
+      success: false,
+      message: err.message || 'Failed to generate grounded quiz question',
+      isAiServiceOffline: true
+    });
+  }
+});
+
 export default router;

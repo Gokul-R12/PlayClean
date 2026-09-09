@@ -4,6 +4,8 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/assets/icons/icon-192.png',
+  '/assets/icons/icon-512.png',
   '/assets/icons/icon-192.svg',
   '/assets/icons/icon-512.svg'
 ];

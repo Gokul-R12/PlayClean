@@ -92,16 +92,26 @@ export const SubstanceExplorerView = () => {
     }
   ];
 
-  useEffect(() => {
-    let isMounted = true;
+  const [fetchError, setFetchError] = useState('');
+  const [isOfflineMode, setIsOfflineMode] = useState(!navigator.onLine);
+
+  const loadSubstances = () => {
     setIsLoading(true);
+    setFetchError('');
+    setIsOfflineMode(!navigator.onLine);
+
+    if (!navigator.onLine) {
+      setSubstances(fallbackSubstances);
+      setIsLoading(false);
+      return;
+    }
 
     const categoryParam = selectedCategory !== 'All' ? selectedCategory : undefined;
     const searchParam = searchQuery.trim() ? searchQuery.trim() : undefined;
 
     apiService.substances.getAll({ category: categoryParam, search: searchParam })
       .then(res => {
-        if (isMounted && res && res.success && Array.isArray(res.substances)) {
+        if (res && res.success && Array.isArray(res.substances)) {
           const normalized = res.substances.map(s => ({
             id: s.id,
             name: s.name,
@@ -116,24 +126,24 @@ export const SubstanceExplorerView = () => {
             last_verified: s.last_verified || '2026-01-01'
           }));
           setSubstances(normalized);
-        } else if (isMounted) {
-          setSubstances(fallbackSubstances);
+        } else {
+          setFetchError(res?.message || 'Failed to retrieve substances from backend.');
         }
       })
       .catch(err => {
-        console.warn('Could not fetch substances from server, using local list:', err.message);
-        if (isMounted) setSubstances(fallbackSubstances);
+        console.warn('Could not fetch substances from server:', err.message);
+        setFetchError(err.message || 'Failed to connect to backend substances service.');
       })
       .finally(() => {
-        if (isMounted) setIsLoading(false);
+        setIsLoading(false);
       });
+  };
 
-    return () => {
-      isMounted = false;
-    };
+  useEffect(() => {
+    loadSubstances();
   }, [selectedCategory, searchQuery]);
 
-  const displayedSubstances = substances.length > 0 ? substances : fallbackSubstances;
+  const displayedSubstances = substances;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-24 md:pb-8">
@@ -177,6 +187,37 @@ export const SubstanceExplorerView = () => {
           ))}
         </div>
       </div>
+
+      {/* Error Alert */}
+      {fetchError && (
+        <div className="bg-rose-950/80 border border-rose-800 rounded-2xl p-4 flex items-center justify-between text-xs text-rose-300">
+          <span>{fetchError}</span>
+          <button
+            onClick={loadSubstances}
+            className="px-3 py-1 bg-rose-900 hover:bg-rose-800 text-white rounded-xl font-bold cursor-pointer transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Loading Spinner */}
+      {isLoading && (
+        <div className="py-12 text-center space-y-2">
+          <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin mx-auto" />
+          <p className="text-xs text-slate-400">Querying WADA / NADA prohibited substances database...</p>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!isLoading && !fetchError && displayedSubstances.length === 0 && (
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-2">
+          <p className="text-sm font-bold text-white">No prohibited substances found</p>
+          <p className="text-xs text-slate-400">
+            {searchQuery ? `No active entries match "${searchQuery}".` : 'No substances match the selected filters.'}
+          </p>
+        </div>
+      )}
 
       {/* Substance Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

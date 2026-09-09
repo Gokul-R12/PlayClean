@@ -27,7 +27,8 @@ class SemanticRetriever:
         query: str,
         top_k: int = DEFAULT_TOP_K,
         min_score: Optional[float] = None,
-        where: Optional[Dict[str, Any]] = None
+        where: Optional[Dict[str, Any]] = None,
+        topic_category: Optional[str] = None
     ) -> List[Dict[str, Any]]:
         """
         Retrieves top_k semantic passages above the similarity threshold.
@@ -45,12 +46,18 @@ class SemanticRetriever:
             logger.error(f"[ERROR] Failed to embed query '{query_cleaned}': {e}")
             return []
 
+        # Merge topic_category into where filter if provided
+        query_where = dict(where) if where else {}
+        if topic_category:
+            query_where["topic_category"] = topic_category
+        effective_where = query_where if query_where else None
+
         # Vector search in ChromaDB
         try:
             raw_results = self.vector_store.query(
                 query_embedding=query_vector,
-                top_k=top_k * 2,  # Fetch slightly more to filter post-threshold
-                where=where
+                top_k=top_k * 3,  # Fetch extra to filter post-threshold
+                where=effective_where
             )
         except Exception as e:
             logger.error(f"[ERROR] Vector query execution failed: {e}")
@@ -70,13 +77,23 @@ class SemanticRetriever:
             similarity_score = max(0.0, min(1.0, 1.0 - (dist / 2.0)))
 
             if similarity_score >= threshold:
+                doc_name = meta.get("document", "Unknown Document")
+                doc_title = meta.get("document_title") or doc_name
+                org = meta.get("organization") or meta.get("source", "NADA India")
+                page_num = int(meta.get("page", 1))
+                citation = meta.get("official_citation") or f"{doc_title}, Page {page_num}"
+
                 filtered_results.append({
                     "chunk_id": chunk_id,
                     "text": text,
-                    "document": meta.get("document", "Unknown Document"),
-                    "page": int(meta.get("page", 1)),
-                    "source": meta.get("source", "NADA India"),
+                    "document": doc_name,
+                    "document_title": doc_title,
+                    "organization": org,
+                    "page": page_num,
+                    "source": meta.get("source", org),
                     "topic": meta.get("topic", "General"),
+                    "topic_category": meta.get("topic_category", "general"),
+                    "official_citation": citation,
                     "score": round(similarity_score, 4),
                     "version": meta.get("version") or None,
                     "effective_date": meta.get("effective_date") or None,

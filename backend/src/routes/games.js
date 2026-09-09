@@ -15,6 +15,18 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
+// Get Current User's Scenario Attempts
+router.get('/attempts', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const attempts = await repository.scenarios.getUserAttempts(userId);
+    res.json({ success: true, attempts });
+  } catch (error) {
+    console.error('Get scenario attempts error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // Submit Scenario Decision
 router.post('/:id/complete', authenticateToken, async (req, res) => {
   try {
@@ -50,7 +62,13 @@ router.post('/:id/complete', authenticateToken, async (req, res) => {
       feedback: choice.feedback,
       decision_score: isCorrect ? 95 : 40,
       xp_earned: xpEarned,
-      updated_xp: updatedAthlete ? updatedAthlete.xp : 0
+      updated_xp: updatedAthlete ? updatedAthlete.xp : 0,
+      updated_level: updatedAthlete ? updatedAthlete.level_num : 1,
+      level_title: updatedAthlete ? updatedAthlete.level_title : 'Level 1 — Rookie',
+      streak_count: updatedAthlete ? updatedAthlete.streak_count : 1,
+      knowledge_score: updatedAthlete ? updatedAthlete.knowledge_score : 70,
+      newly_unlocked_badges: updatedAthlete ? (updatedAthlete.newly_unlocked_badges || []) : [],
+      all_badges: updatedAthlete ? (updatedAthlete.all_badges || []) : []
     });
   } catch (error) {
     console.error('Complete scenario error:', error);
@@ -59,3 +77,4 @@ router.post('/:id/complete', authenticateToken, async (req, res) => {
 });
 
 export default router;
+

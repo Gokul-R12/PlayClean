@@ -16,10 +16,23 @@ import { LeaderboardView } from './views/LeaderboardView';
 import { CoachDashboard } from './views/CoachDashboard';
 import { AdminDashboard } from './views/AdminDashboard';
 import { AiAssistantModal } from './components/AiAssistantModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const AppShell = () => {
-  const { currentView, user, goToLogin } = useApp();
+  const { currentView, user, goToLogin, isAuthLoading } = useApp();
   const [isAiModalOpen, setIsAiModalOpen] = React.useState(false);
+
+  // Session verification on initial load
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center space-y-4">
+        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/30 animate-pulse">
+          <div className="w-6 h-6 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+        </div>
+        <p className="text-xs font-bold uppercase tracking-widest text-emerald-400 font-outfit">Restoring PlayClean Session...</p>
+      </div>
+    );
+  }
 
   // Step 1: Pre-login views (Landing Page or Auth Page)
   if (!user.isLoggedIn) {
@@ -61,7 +74,9 @@ const AppShell = () => {
 export function App() {
   return (
     <AppProvider>
-      <AppShell />
+      <ErrorBoundary>
+        <AppShell />
+      </ErrorBoundary>
     </AppProvider>
   );
 }

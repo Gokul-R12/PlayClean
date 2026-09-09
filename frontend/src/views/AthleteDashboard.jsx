@@ -6,12 +6,48 @@ import apiService from '../services/api';
 import { Flame, Award, Zap, Camera, BookOpen, Gamepad2, AlertTriangle, ArrowRight, ShieldCheck, ChevronRight, Sparkles, RefreshCw } from 'lucide-react';
 
 export const AthleteDashboard = () => {
-  const { user, setCurrentView, t, activeSportContent, language } = useApp();
+  const { user, setCurrentView, t, activeSportContent, language, updateAthleteStats } = useApp();
   const [dashboardData, setDashboardData] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState('');
   const [aiGapAnalysis, setAiGapAnalysis] = useState(null);
   const [isAnalyzingGaps, setIsAnalyzingGaps] = useState(false);
   const [gapError, setGapError] = useState('');
+
+  const loadDashboard = () => {
+    setIsLoading(true);
+    setDashboardError('');
+
+    apiService.athlete.getDashboard()
+      .then(res => {
+        if (res && res.success && res.athlete) {
+          setDashboardData(res.athlete);
+          if (updateAthleteStats) {
+            updateAthleteStats({
+              xp: res.athlete.xp,
+              levelNum: res.athlete.level_num,
+              levelTitle: res.athlete.level_title,
+              streak: res.athlete.streak_count,
+              knowledgeScore: res.athlete.knowledge_score,
+              badges: res.athlete.badges
+            });
+          }
+        } else {
+          setDashboardError(res.message || 'Failed to load athlete dashboard');
+        }
+      })
+      .catch(err => {
+        console.warn('Could not load dynamic athlete dashboard:', err.message);
+        setDashboardError(err.message || 'Unable to connect to backend API server');
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    loadDashboard();
+  }, []);
 
   const handleAnalyzeGaps = async () => {
     setIsAnalyzingGaps(true);
@@ -36,28 +72,6 @@ export const AthleteDashboard = () => {
       setIsAnalyzingGaps(false);
     }
   };
-
-  useEffect(() => {
-    let isMounted = true;
-    setIsLoading(true);
-
-    apiService.athlete.getDashboard()
-      .then(res => {
-        if (isMounted && res && res.success && res.athlete) {
-          setDashboardData(res.athlete);
-        }
-      })
-      .catch(err => {
-        console.warn('Could not load dynamic athlete dashboard:', err.message);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   const athleteInfo = dashboardData || {};
   const currentXp = athleteInfo.xp !== undefined ? athleteInfo.xp : user.xp;
@@ -93,6 +107,29 @@ export const AthleteDashboard = () => {
       
       {/* Educational Compliance Disclaimer */}
       <DisclaimerBanner />
+
+      {/* Loading or Error Banners */}
+      {isLoading && !dashboardData && (
+        <div className="p-4 bg-slate-900/80 border border-slate-800 rounded-2xl flex items-center space-x-3 text-xs text-slate-300">
+          <RefreshCw className="w-4 h-4 text-emerald-400 animate-spin shrink-0" />
+          <span>Syncing athlete profile with PlayClean backend...</span>
+        </div>
+      )}
+
+      {dashboardError && (
+        <div className="p-4 bg-rose-950/80 border border-rose-800 rounded-2xl flex items-center justify-between text-xs text-rose-300">
+          <div className="flex items-center space-x-2">
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{dashboardError}</span>
+          </div>
+          <button
+            onClick={loadDashboard}
+            className="px-3 py-1 bg-rose-900 hover:bg-rose-800 text-white rounded-xl font-bold cursor-pointer transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Hero Welcome & Stats Banner */}
       <div className="relative rounded-3xl bg-gradient-to-r from-emerald-900/60 via-slate-900 to-slate-900 border border-emerald-800/50 p-6 sm:p-8 overflow-hidden shadow-2xl">
