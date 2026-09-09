@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
+import { initializeDatabase, getDbStatus } from './db/connection.js';
 import authRoutes from './routes/auth.js';
 import athleteRoutes from './routes/athlete.js';
 import quizRoutes from './routes/quizzes.js';
@@ -11,6 +12,7 @@ import substanceRoutes from './routes/substances.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import coachRoutes from './routes/coach.js';
 import adminRoutes from './routes/admin.js';
+import aiRoutes from './routes/ai.js';
 
 dotenv.config();
 
@@ -27,6 +29,7 @@ app.get('/api/health', (req, res) => {
     status: 'ONLINE',
     service: 'PlayClean Backend API',
     version: '1.0.0',
+    database: getDbStatus(),
     timestamp: new Date().toISOString()
   });
 });
@@ -41,6 +44,7 @@ app.use('/api/substances', substanceRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
@@ -52,8 +56,27 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`====================================================`);
-  console.log(`🟢 PlayClean Backend API running on http://localhost:${PORT}`);
-  console.log(`====================================================`);
-});
+// Initialize database adapter on startup when executed directly
+const isMainModule = process.argv[1] && (
+  process.argv[1].endsWith('server.js') || 
+  process.argv[1].endsWith('server')
+);
+
+if (isMainModule && process.env.NODE_ENV !== 'test') {
+  initializeDatabase().then((dbState) => {
+    app.listen(PORT, () => {
+      console.log(`====================================================`);
+      console.log(`🟢 PlayClean Backend API running on http://localhost:${PORT}`);
+      console.log(`📦 Database Mode: [${dbState.driver.toUpperCase()}] ${dbState.connected ? `(Connected to ${dbState.database} on ${dbState.host}:${dbState.port})` : '(In-Memory Fallback)'}`);
+      console.log(`🤖 AI Service Target: ${process.env.AI_SERVICE_URL || 'http://localhost:8000'}`);
+      console.log(`====================================================`);
+    });
+  }).catch((err) => {
+    console.error(`🚨 Fatal Database Startup Failure: ${err.message}`);
+    process.exit(1);
+  });
+}
+
+export default app;
+export { app };
+

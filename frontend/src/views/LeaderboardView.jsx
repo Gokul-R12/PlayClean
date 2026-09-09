@@ -1,16 +1,51 @@
-import React, { useState } from 'react';
-import { Trophy, Award, Flame, ShieldCheck } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Trophy, Award, Flame, ShieldCheck, RefreshCw } from 'lucide-react';
+import { useApp } from '../store/AppContext';
+import apiService from '../services/api';
 
 export const LeaderboardView = () => {
+  const { user } = useApp();
   const [tab, setTab] = useState('global');
+  const [loading, setLoading] = useState(true);
+  const [leaderboardError, setLeaderboardError] = useState('');
+  const [leaderboardData, setLeaderboardData] = useState([]);
 
-  const leaderboardData = [
-    { rank: 1, name: 'Rahul Nair', sport: 'Swimming', sportIcon: '🏊', knowledgeScore: 93, xp: 3100, level: 'Level 5 — Anti-Doping Pro', streak: 14 },
-    { rank: 2, name: 'Aarav Kumar', sport: 'Athletics', sportIcon: '🏃', knowledgeScore: 84, xp: 2450, level: 'Level 4 — Clean Champion', streak: 7 },
-    { rank: 3, name: 'Priya Sharma', sport: 'Weightlifting', sportIcon: '🏋️', knowledgeScore: 78, xp: 1850, level: 'Level 3 — Clean Competitor', streak: 5 },
-    { rank: 4, name: 'Karthik Raja', sport: 'Football', sportIcon: '⚽', knowledgeScore: 69, xp: 1200, level: 'Level 2 — Aware Athlete', streak: 3 },
-    { rank: 5, name: 'Sneha Patel', sport: 'Cricket', sportIcon: '🏏', knowledgeScore: 55, xp: 450, level: 'Level 1 — Rookie', streak: 2 }
-  ];
+  const loadLeaderboard = () => {
+    setLoading(true);
+    setLeaderboardError('');
+
+    const sportIdMap = {
+      'Athletics': 'sp-1',
+      'Weightlifting': 'sp-2',
+      'Football': 'sp-3',
+      'Cricket': 'sp-4',
+      'Swimming': 'sp-5'
+    };
+
+    apiService.leaderboard.get({
+      type: tab,
+      sport_id: tab === 'sport' ? (sportIdMap[user.sport] || 'sp-1') : undefined,
+      limit: 15
+    })
+      .then(res => {
+        if (res && res.success && Array.isArray(res.leaderboard)) {
+          setLeaderboardData(res.leaderboard);
+        } else {
+          setLeaderboardError(res?.message || 'Failed to load leaderboard');
+        }
+      })
+      .catch(err => {
+        console.warn('Leaderboard fetch error:', err.message);
+        setLeaderboardError(err.message || 'Unable to connect to leaderboard service');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    loadLeaderboard();
+  }, [tab, user.sport]);
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-24 md:pb-8">
@@ -33,7 +68,7 @@ export const LeaderboardView = () => {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all border ${
+              className={`py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all border cursor-pointer ${
                 tab === t ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow' : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
               }`}
             >
@@ -43,8 +78,38 @@ export const LeaderboardView = () => {
         </div>
       </div>
 
+      {/* Error Alert */}
+      {leaderboardError && (
+        <div className="bg-rose-950/80 border border-rose-800 rounded-2xl p-4 flex items-center justify-between text-xs text-rose-300">
+          <span>{leaderboardError}</span>
+          <button
+            onClick={loadLeaderboard}
+            className="px-3 py-1 bg-rose-900 hover:bg-rose-800 text-white rounded-xl font-bold cursor-pointer transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Loading Spinner */}
+      {loading && (
+        <div className="py-12 text-center space-y-2">
+          <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin mx-auto" />
+          <p className="text-xs text-slate-400">Loading verified leaderboard rankings...</p>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!loading && !leaderboardError && leaderboardData.length === 0 && (
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-2">
+          <p className="text-sm font-bold text-white">No athletes ranked yet in this category</p>
+          <p className="text-xs text-slate-400">Complete anti-doping quizzes and games to gain Knowledge Score and appear on the leaderboard.</p>
+        </div>
+      )}
+
       {/* Roster List */}
-      <div className="space-y-3">
+      {!loading && leaderboardData.length > 0 && (
+        <div className="space-y-3">
         {leaderboardData.map((item) => {
           const isTop3 = item.rank <= 3;
           const badgeColors = [
@@ -57,7 +122,7 @@ export const LeaderboardView = () => {
             <div
               key={item.rank}
               className={`p-4 rounded-3xl border flex items-center justify-between transition-all ${
-                item.name === 'Aarav Kumar'
+                item.name === user.name || (user.name === 'Athlete' && item.name === 'Aarav Kumar')
                   ? 'bg-gradient-to-r from-emerald-950/80 to-slate-900 border-emerald-500 shadow-xl'
                   : 'bg-slate-900/90 border-slate-800'
               }`}
@@ -95,7 +160,8 @@ export const LeaderboardView = () => {
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
 
     </div>
   );

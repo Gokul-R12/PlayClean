@@ -19,6 +19,7 @@ class DatabaseStore {
     this.user_badges = [];
     this.scan_results = [];
     this.audit_logs = [];
+    this.module_progress = [];
     
     this.seedDefaults();
   }
@@ -326,18 +327,18 @@ class DatabaseStore {
     ];
 
     // 8. Demo Users (1 Admin, 2 Coaches, 5 Athletes)
-    // Passwords stored for demo (plain text demo check or bcrypt compatible)
-    const mockPasswordHash = '$2a$10$wN3W6zP8yT4Z3yN8P1/z.e5pG7.G5S5S5S5S5S5S5S5S5S5S';
+    // Valid bcrypt hash for password 'password123'
+    const DEMO_PASSWORD_HASH = '$2a$10$L2USHzrIgHoWfiUEZozPaOH4jKmgXWa4vUKp/QklDC/dTKdAhi9Ja';
 
     this.users = [
-      { id: 'usr-admin', full_name: 'Dr. Rajesh Sharma', email: 'admin@playclean.org', password_hash: mockPasswordHash, role: 'admin', age: 45, country: 'India', preferred_language: 'en' },
-      { id: 'usr-coach-1', full_name: 'Coach Vikram Singh', email: 'coach@nsa.org', password_hash: mockPasswordHash, role: 'coach', age: 38, country: 'India', preferred_language: 'en' },
-      { id: 'usr-coach-2', full_name: 'Coach Ananya Roy', email: 'coach@oec.org', password_hash: mockPasswordHash, role: 'coach', age: 35, country: 'India', preferred_language: 'ta' },
-      { id: 'usr-ath-1', full_name: 'Aarav Kumar', email: 'aarav@playclean.org', password_hash: mockPasswordHash, role: 'athlete', age: 21, country: 'India', preferred_language: 'en' },
-      { id: 'usr-ath-2', full_name: 'Priya Sharma', email: 'priya@playclean.org', password_hash: mockPasswordHash, role: 'athlete', age: 19, country: 'India', preferred_language: 'hi' },
-      { id: 'usr-ath-3', full_name: 'Karthik Raja', email: 'karthik@playclean.org', password_hash: mockPasswordHash, role: 'athlete', age: 22, country: 'India', preferred_language: 'ta' },
-      { id: 'usr-ath-4', full_name: 'Rahul Nair', email: 'rahul@playclean.org', password_hash: mockPasswordHash, role: 'athlete', age: 20, country: 'India', preferred_language: 'ml' },
-      { id: 'usr-ath-5', full_name: 'Sneha Patel', email: 'sneha@playclean.org', password_hash: mockPasswordHash, role: 'athlete', age: 23, country: 'India', preferred_language: 'en' }
+      { id: 'usr-admin', full_name: 'Dr. Rajesh Sharma', email: 'admin@playclean.org', password_hash: DEMO_PASSWORD_HASH, role: 'admin', age: 45, country: 'India', preferred_language: 'en' },
+      { id: 'usr-coach-1', full_name: 'Coach Vikram Singh', email: 'coach@nsa.org', password_hash: DEMO_PASSWORD_HASH, role: 'coach', age: 38, country: 'India', preferred_language: 'en' },
+      { id: 'usr-coach-2', full_name: 'Coach Ananya Roy', email: 'coach@oec.org', password_hash: DEMO_PASSWORD_HASH, role: 'coach', age: 35, country: 'India', preferred_language: 'ta' },
+      { id: 'usr-ath-1', full_name: 'Aarav Kumar', email: 'aarav@playclean.org', password_hash: DEMO_PASSWORD_HASH, role: 'athlete', age: 21, country: 'India', preferred_language: 'en' },
+      { id: 'usr-ath-2', full_name: 'Priya Sharma', email: 'priya@playclean.org', password_hash: DEMO_PASSWORD_HASH, role: 'athlete', age: 19, country: 'India', preferred_language: 'hi' },
+      { id: 'usr-ath-3', full_name: 'Karthik Raja', email: 'karthik@playclean.org', password_hash: DEMO_PASSWORD_HASH, role: 'athlete', age: 22, country: 'India', preferred_language: 'ta' },
+      { id: 'usr-ath-4', full_name: 'Rahul Nair', email: 'rahul@playclean.org', password_hash: DEMO_PASSWORD_HASH, role: 'athlete', age: 20, country: 'India', preferred_language: 'ml' },
+      { id: 'usr-ath-5', full_name: 'Sneha Patel', email: 'sneha@playclean.org', password_hash: DEMO_PASSWORD_HASH, role: 'athlete', age: 23, country: 'India', preferred_language: 'en' }
     ];
 
     this.coach_profiles = [

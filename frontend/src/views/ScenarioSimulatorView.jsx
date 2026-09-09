@@ -1,45 +1,97 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../store/AppContext';
-import { Gamepad2, ShieldCheck, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Gamepad2, ShieldCheck, CheckCircle2, RotateCcw, AlertCircle, ArrowRight } from 'lucide-react';
+import apiService from '../services/api';
 
 export const ScenarioSimulatorView = () => {
-  const { user, addXp, activeSportContent } = useApp();
+  const { user, addXp, activeSportContent, recordScenarioResult } = useApp();
   const [selectedScenarioIndex, setSelectedScenarioIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState(null);
   const [completed, setCompleted] = useState(false);
+  const [feedbackText, setFeedbackText] = useState(null);
+  const [backendScenarios, setBackendScenarios] = useState([]);
 
-  const scenarios = activeSportContent.scenarios && activeSportContent.scenarios.length > 0 ? activeSportContent.scenarios : [
-    {
-      id: 'sc-gen-1',
-      title: `${user.sport} Matchday Doping Control Notification`,
-      sport: user.sport,
-      description: `You have completed your ${user.sport} championship match. A DCO approaches you immediately after the event.`,
-      prompt: 'The DCO notifies you for sample collection. What do you do?',
-      choices: [
-        {
-          text: 'Accompany DCO immediately while remaining in direct line of sight',
-          isCorrect: true,
-          score: 100,
-          feedback: 'Continuous direct observation is required by WADA rules.'
-        },
-        {
-          text: 'Leave the venue without signing',
-          isCorrect: false,
-          score: 0,
-          feedback: 'Evading collection is an Anti-Doping Rule Violation.'
+  useEffect(() => {
+    let isMounted = true;
+    apiService.games.getScenarios()
+      .then(res => {
+        if (isMounted && res && res.success && Array.isArray(res.scenarios) && res.scenarios.length > 0) {
+          const formatted = res.scenarios.map(s => ({
+            id: s.id,
+            title: s.title,
+            sport: user.sport,
+            description: s.description,
+            prompt: s.initial_prompt,
+            choices: (s.choices_json || []).map(c => ({
+              text: c.text,
+              isCorrect: c.is_correct,
+              score: c.is_correct ? 100 : 20,
+              feedback: c.feedback
+            })),
+            xp_reward: s.xp_reward || 150
+          }));
+          setBackendScenarios(formatted);
         }
-      ]
-    }
-  ];
+      })
+      .catch(err => console.warn('Could not load backend scenarios:', err.message));
 
+    return () => { isMounted = false; };
+  }, [user.sport]);
+
+  // Merge backend scenarios with active sport scenarios
+  const localScenarios = (activeSportContent.scenarios && activeSportContent.scenarios.length > 0)
+    ? activeSportContent.scenarios
+    : [
+        {
+          id: 'sc-gen-1',
+          title: `${user.sport} Matchday Doping Control Notification`,
+          sport: user.sport,
+          description: `You have completed your ${user.sport} championship match. A DCO approaches you immediately after the event.`,
+          prompt: 'The DCO notifies you for sample collection. What do you do?',
+          choices: [
+            {
+              text: 'Accompany DCO immediately while remaining in direct line of sight',
+              isCorrect: true,
+              score: 100,
+              feedback: 'Continuous direct observation is required by WADA rules.'
+            },
+            {
+              text: 'Leave the venue without signing',
+              isCorrect: false,
+              score: 0,
+              feedback: 'Evading collection is an Anti-Doping Rule Violation.'
+            }
+          ]
+        }
+      ];
+
+  const scenarios = [...backendScenarios, ...localScenarios.filter(ls => !backendScenarios.some(bs => bs.id === ls.id))];
   const currentSc = scenarios[selectedScenarioIndex] || scenarios[0];
 
-  const handleSelectChoice = (index) => {
+  const handleSelectChoice = async (index) => {
     setSelectedChoice(index);
     setCompleted(true);
     const choice = currentSc.choices[index];
-    if (choice.isCorrect) addXp(150);
-    else addXp(20);
+    let isCorrect = choice.isCorrect;
+    let feedback = choice.feedback;
+    let xpEarned = isCorrect ? (currentSc.xp_reward || 150) : 20;
+
+    try {
+      const res = await apiService.games.completeScenario(currentSc.id, { choice_index: index });
+      if (res && res.success) {
+        isCorrect = res.is_correct;
+        feedback = res.feedback || feedback;
+        xpEarned = res.xp_earned || xpEarned;
+      }
+    } catch (err) {
+      console.warn('Backend scenario complete error (using client state):', err.message);
+    }
+
+    setFeedbackText(feedback);
+    addXp(xpEarned);
+    if (recordScenarioResult) {
+      recordScenarioResult(currentSc.id, isCorrect, choice.score || (isCorrect ? 100 : 20), xpEarned);
+    }
   };
 
   return (
@@ -58,23 +110,28 @@ export const ScenarioSimulatorView = () => {
 
       {/* Scenario Selector Tabs */}
       <div className="flex space-x-2 overflow-x-auto pb-1">
-        {scenarios.map((sc, idx) => (
-          <button
-            key={sc.id}
-            onClick={() => {
-              setSelectedScenarioIndex(idx);
-              setSelectedChoice(null);
-              setCompleted(false);
-            }}
-            className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all border ${
-              selectedScenarioIndex === idx
-                ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md'
-                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-            }`}
-          >
-            {sc.title}
-          </button>
-        ))}
+        {scenarios.map((sc, idx) => {
+          const isDone = user.scenarioHistory && user.scenarioHistory[sc.id]?.completed;
+          return (
+            <button
+              key={sc.id}
+              onClick={() => {
+                setSelectedScenarioIndex(idx);
+                setSelectedChoice(null);
+                setCompleted(false);
+                setFeedbackText(null);
+              }}
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all border flex items-center space-x-1.5 cursor-pointer ${
+                selectedScenarioIndex === idx
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md'
+                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+              }`}
+            >
+              <span>{sc.title}</span>
+              {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 fill-emerald-950" />}
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Scenario Display Card */}
@@ -135,20 +192,36 @@ export const ScenarioSimulatorView = () => {
                   Decision Quality: {currentSc.choices[selectedChoice].score}/100
                 </span>
               </div>
-              <p>{currentSc.choices[selectedChoice].feedback}</p>
+              <p>{feedbackText || currentSc.choices[selectedChoice].feedback}</p>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-between items-center">
               <button
                 onClick={() => {
                   setSelectedChoice(null);
                   setCompleted(false);
+                  setFeedbackText(null);
                 }}
-                className="bg-slate-800 hover:bg-slate-700 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center space-x-2 border border-slate-700 transition-all"
+                className="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 border border-slate-700 transition-all cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4 text-emerald-400" />
                 <span>Replay Scenario</span>
               </button>
+
+              {selectedScenarioIndex < scenarios.length - 1 && (
+                <button
+                  onClick={() => {
+                    setSelectedScenarioIndex(prev => prev + 1);
+                    setSelectedChoice(null);
+                    setCompleted(false);
+                    setFeedbackText(null);
+                  }}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
+                >
+                  <span>Next Scenario</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         )}

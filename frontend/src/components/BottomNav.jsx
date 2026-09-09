@@ -16,7 +16,10 @@ export const BottomNav = () => {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 py-2 px-3 md:hidden">
+    <nav 
+      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0.5rem))' }}
+      className="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 pt-2 px-3 md:hidden"
+    >
       <div className="flex items-center justify-around max-w-md mx-auto">
         {navItems.map(item => {
           const Icon = item.icon;

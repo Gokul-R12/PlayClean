@@ -4,40 +4,74 @@ import ta from '../locales/ta.json';
 import hi from '../locales/hi.json';
 import ml from '../locales/ml.json';
 import { getSportContent } from '../data/sportSpecificContent';
+import apiService from '../services/api';
 
 const translations = { en, ta, hi, ml };
 
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
-  // Clear any previous session so Landing Page ALWAYS shows first!
   const savedUser = JSON.parse(localStorage.getItem('playclean_user') || 'null');
 
   const [user, setUser] = useState({
-    id: savedUser?.id || 'usr-ath-1',
-    name: savedUser?.name || 'Aarav Kumar',
-    email: savedUser?.email || 'aarav@playclean.org',
+    id: savedUser?.id || '',
+    name: savedUser?.name || 'Athlete',
+    email: savedUser?.email || '',
     role: savedUser?.role || 'athlete',
-    sport: savedUser?.sport || 'Football',
-    sportIcon: savedUser?.sport === 'Football' ? '⚽' : '🏃',
+    sport: savedUser?.sport || 'Athletics',
+    sportIcon: savedUser?.sport === 'Football' ? '⚽' : savedUser?.sport === 'Weightlifting' ? '🏋️' : savedUser?.sport === 'Swimming' ? '🏊' : savedUser?.sport === 'Cricket' ? '🏏' : '🏃',
     weightKg: savedUser?.weightKg || 72,
     heightCm: savedUser?.heightCm || 178,
     gender: savedUser?.gender || 'Male',
     age: savedUser?.age || 21,
     athleteLevel: savedUser?.athleteLevel || 'State',
-    levelNum: savedUser?.levelNum || 4,
-    levelTitle: savedUser?.levelTitle || 'Level 4 — Clean Champion',
-    xp: savedUser?.xp || 2450,
-    streak: savedUser?.streak || 7,
-    knowledgeScore: savedUser?.knowledgeScore || 84,
-    isLoggedIn: false // ALWAYS start logged out so Landing Page displays first!
+    levelNum: savedUser?.levelNum || 1,
+    levelTitle: savedUser?.levelTitle || 'Level 1 — Rookie',
+    xp: savedUser?.xp || 0,
+    streak: savedUser?.streak || 1,
+    knowledgeScore: savedUser?.knowledgeScore || 70,
+    weakTopics: savedUser?.weakTopics || ['Medicine Safety'],
+    quizHistory: savedUser?.quizHistory || {},
+    answeredQuestionIds: savedUser?.answeredQuestionIds || [],
+    scenarioHistory: savedUser?.scenarioHistory || {},
+    scenarioAttempts: savedUser?.scenarioAttempts || [],
+    moduleProgress: savedUser?.moduleProgress || null,
+    badges: savedUser?.badges || [],
+    isLoggedIn: false
   });
 
-  const [currentView, setCurrentView] = useState('landing'); // Always start on 'landing'
+  const [isAuthLoading, setIsAuthLoading] = useState(Boolean(apiService.getToken()));
+  const [currentView, setCurrentView] = useState('landing');
   const [language, setLanguage] = useState(localStorage.getItem('playclean_lang') || 'en');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [syncStatus, setSyncStatus] = useState('ONLINE');
+  const [syncStatus, setSyncStatus] = useState(navigator.onLine ? 'ONLINE' : 'OFFLINE');
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    return localStorage.getItem('playclean_onboarded') !== 'true';
+  });
+  const [installPromptEvent, setInstallPromptEvent] = useState(null);
 
+  // Capture PWA Install Prompt Event
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+      console.log('[PWA] beforeinstallprompt captured and ready');
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  }, []);
+
+  const promptInstall = async () => {
+    if (!installPromptEvent) return false;
+    installPromptEvent.prompt();
+    const { outcome } = await installPromptEvent.userChoice;
+    console.log('[PWA] User response to install prompt:', outcome);
+    setInstallPromptEvent(null);
+    return outcome === 'accepted';
+  };
+
+  // Network Status Monitor
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
@@ -58,33 +92,165 @@ export const AppProvider = ({ children }) => {
     };
   }, []);
 
+  // Validate and Restore Session with Backend /api/auth/me on Mount
+  useEffect(() => {
+    const token = apiService.getToken();
+    if (!token) {
+      setIsAuthLoading(false);
+      return;
+    }
+
+    apiService.auth.me()
+      .then(res => {
+        if (res && res.success && res.user) {
+          const u = res.user;
+          const profile = u.athleteProfile || u.coachProfile || u.profile || {};
+          const sportName = profile.sport_id === 'sp-2' ? 'Weightlifting' :
+                            profile.sport_id === 'sp-3' ? 'Football' :
+                            profile.sport_id === 'sp-4' ? 'Cricket' :
+                            profile.sport_id === 'sp-5' ? 'Swimming' : 'Athletics';
+          const icon = sportName === 'Football' ? '⚽' : sportName === 'Weightlifting' ? '🏋️' : sportName === 'Swimming' ? '🏊' : sportName === 'Cricket' ? '🏏' : '🏃';
+
+          const prevSaved = JSON.parse(localStorage.getItem('playclean_user') || '{}');
+          const mergedAnsweredIds = Array.from(new Set([
+            ...(prevSaved.answeredQuestionIds || []),
+            ...(u.answeredQuestionIds || [])
+          ]));
+
+          const hydratedUser = {
+            id: u.id,
+            name: u.full_name,
+            email: u.email,
+            role: u.role,
+            country: u.country || 'India',
+            preferredLanguage: u.preferred_language || 'en',
+            sport: sportName,
+            sportIcon: icon,
+            athleteLevel: profile.athlete_level || 'State',
+            levelNum: profile.level_num || 1,
+            levelTitle: profile.level_title || 'Level 1 — Rookie',
+            xp: profile.xp ?? prevSaved.xp ?? 100,
+            streak: profile.streak_count ?? prevSaved.streak ?? 1,
+            knowledgeScore: profile.knowledge_score ?? prevSaved.knowledgeScore ?? 70,
+            weakTopics: prevSaved.weakTopics || ['Medicine Safety'],
+            quizHistory: prevSaved.quizHistory || {},
+            answeredQuestionIds: mergedAnsweredIds,
+            scenarioHistory: prevSaved.scenarioHistory || {},
+            scenarioAttempts: u.scenarioAttempts || prevSaved.scenarioAttempts || [],
+            moduleProgress: u.moduleProgress || prevSaved.moduleProgress || null,
+            badges: u.badges || prevSaved.badges || [],
+            isLoggedIn: true
+          };
+
+          setUser(hydratedUser);
+          localStorage.setItem('playclean_user', JSON.stringify(hydratedUser));
+          if (u.preferred_language) {
+            changeLanguage(u.preferred_language);
+          }
+
+          if (u.role === 'coach') setCurrentView('coach_dash');
+          else if (u.role === 'admin') setCurrentView('admin_dash');
+          else setCurrentView('dashboard');
+        } else {
+          apiService.setToken(null);
+          localStorage.removeItem('playclean_user');
+          setUser(prev => ({ ...prev, isLoggedIn: false }));
+        }
+      })
+      .catch(err => {
+        console.warn('[Session] Session restoration failed or expired:', err.message);
+        apiService.setToken(null);
+        localStorage.removeItem('playclean_user');
+        setUser(prev => ({ ...prev, isLoggedIn: false }));
+      })
+      .finally(() => {
+        setIsAuthLoading(false);
+      });
+  }, []);
+
   const goToLogin = () => {
     setCurrentView('auth');
   };
 
-  const loginUser = (userData) => {
-    const icon = userData.sport === 'Football' ? '⚽' : userData.sport === 'Weightlifting' ? '🏋️' : userData.sport === 'Swimming' ? '🏊' : userData.sport === 'Cricket' ? '🏏' : '🏃';
+  const loginUser = (authResult) => {
+    const token = authResult.token;
+    const userData = authResult.user || authResult;
+
+    if (token) {
+      apiService.setToken(token);
+    }
+
+    const profile = userData.profile || userData.athleteProfile || userData.coachProfile || {};
+    const sport = userData.sport || (profile.sport_id === 'sp-2' ? 'Weightlifting' : profile.sport_id === 'sp-3' ? 'Football' : profile.sport_id === 'sp-4' ? 'Cricket' : profile.sport_id === 'sp-5' ? 'Swimming' : 'Athletics');
+    const icon = sport === 'Football' ? '⚽' : sport === 'Weightlifting' ? '🏋️' : sport === 'Swimming' ? '🏊' : sport === 'Cricket' ? '🏏' : '🏃';
+
+    const mergedAnsweredIds = Array.from(new Set([
+      ...(user.answeredQuestionIds || []),
+      ...(userData.answeredQuestionIds || [])
+    ]));
+
     const updated = {
       ...user,
-      ...userData,
+      id: userData.id || user.id,
+      name: userData.full_name || userData.name || user.name,
+      email: userData.email || user.email,
+      role: userData.role || user.role,
+      sport: sport,
       sportIcon: icon,
+      athleteLevel: userData.athlete_level || userData.athleteLevel || profile.athlete_level || 'State',
+      levelNum: profile.level_num || user.levelNum || 1,
+      levelTitle: profile.level_title || user.levelTitle || 'Level 1 — Rookie',
+      xp: profile.xp ?? user.xp,
+      streak: profile.streak_count ?? user.streak,
+      knowledgeScore: profile.knowledge_score ?? user.knowledgeScore,
+      badges: userData.badges || user.badges || [],
+      answeredQuestionIds: mergedAnsweredIds,
+      scenarioAttempts: userData.scenarioAttempts || user.scenarioAttempts || [],
+      moduleProgress: userData.moduleProgress || user.moduleProgress || null,
       isLoggedIn: true
     };
+
     setUser(updated);
     localStorage.setItem('playclean_user', JSON.stringify(updated));
-    if (userData.preferredLanguage) {
-      changeLanguage(userData.preferredLanguage);
+
+    if (userData.preferred_language || userData.preferredLanguage) {
+      changeLanguage(userData.preferred_language || userData.preferredLanguage);
     }
-    
-    // Navigate straight to dashboard after login!
+
     if (updated.role === 'coach') setCurrentView('coach_dash');
     else if (updated.role === 'admin') setCurrentView('admin_dash');
     else setCurrentView('dashboard');
   };
 
   const logoutUser = () => {
-    setUser(prev => ({ ...prev, isLoggedIn: false }));
+    apiService.setToken(null);
     localStorage.removeItem('playclean_user');
+    setUser({
+      id: '',
+      name: 'Athlete',
+      email: '',
+      role: 'athlete',
+      sport: 'Athletics',
+      sportIcon: '🏃',
+      weightKg: 72,
+      heightCm: 178,
+      gender: 'Male',
+      age: 21,
+      athleteLevel: 'State',
+      levelNum: 1,
+      levelTitle: 'Level 1 — Rookie',
+      xp: 0,
+      streak: 1,
+      knowledgeScore: 70,
+      weakTopics: ['Medicine Safety'],
+      quizHistory: {},
+      answeredQuestionIds: [],
+      scenarioHistory: {},
+      scenarioAttempts: [],
+      moduleProgress: null,
+      badges: [],
+      isLoggedIn: false
+    });
     setCurrentView('landing');
   };
 
@@ -120,22 +286,112 @@ export const AppProvider = ({ children }) => {
     });
   };
 
-  const switchRole = (newRole) => {
+  const recordQuizResult = (questionId, topic, isCorrect, difficulty) => {
     setUser(prev => {
+      const newHistory = { ...prev.quizHistory };
+      if (!newHistory[topic]) {
+        newHistory[topic] = { total: 0, correct: 0 };
+      }
+      newHistory[topic].total += 1;
+      if (isCorrect) newHistory[topic].correct += 1;
+
+      const topicScores = Object.entries(newHistory).map(([tKey, stats]) => ({
+        topic: tKey,
+        score: stats.correct / stats.total
+      })).sort((a, b) => a.score - b.score);
+
+      const weakTopics = topicScores.length > 0 && topicScores[0].score < 0.8 
+        ? [topicScores[0].topic] 
+        : prev.weakTopics;
+
+      const newAnsweredIds = [...prev.answeredQuestionIds, questionId];
+
       const updated = {
         ...prev,
-        role: newRole,
-        name: newRole === 'coach' ? 'Coach Vikram Singh' : newRole === 'admin' ? 'Dr. Rajesh Sharma' : prev.name || 'Aarav Kumar'
+        quizHistory: newHistory,
+        weakTopics: weakTopics,
+        answeredQuestionIds: newAnsweredIds
+      };
+      
+      localStorage.setItem('playclean_user', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const recordScenarioResult = (scenarioId, isCorrect, score, xp) => {
+    setUser(prev => {
+      const newScHistory = { ...prev.scenarioHistory };
+      newScHistory[scenarioId] = {
+        completed: true,
+        isCorrect,
+        score,
+        xp,
+        completedAt: new Date().toISOString()
+      };
+      const updated = {
+        ...prev,
+        scenarioHistory: newScHistory
       };
       localStorage.setItem('playclean_user', JSON.stringify(updated));
       return updated;
     });
-    if (newRole === 'coach') setCurrentView('coach_dash');
-    else if (newRole === 'admin') setCurrentView('admin_dash');
-    else setCurrentView('dashboard');
   };
 
-  const activeSportContent = getSportContent(user.sport || 'Football');
+  const updateAthleteStats = ({ xp, levelNum, levelTitle, streak, knowledgeScore, newlyUnlockedBadges, badges }) => {
+    setUser(prev => {
+      const currentBadges = prev.badges || [];
+      let finalBadges = badges || currentBadges;
+      if (newlyUnlockedBadges && newlyUnlockedBadges.length > 0) {
+        const existingIds = new Set(finalBadges.map(b => b.id));
+        const toAdd = newlyUnlockedBadges.filter(b => b && b.id && !existingIds.has(b.id));
+        finalBadges = [...finalBadges, ...toAdd];
+      }
+
+      const updated = {
+        ...prev,
+        xp: xp !== undefined ? xp : prev.xp,
+        levelNum: levelNum !== undefined ? levelNum : prev.levelNum,
+        levelTitle: levelTitle || prev.levelTitle,
+        streak: streak !== undefined ? streak : prev.streak,
+        knowledgeScore: knowledgeScore !== undefined ? knowledgeScore : prev.knowledgeScore,
+        badges: finalBadges
+      };
+      localStorage.setItem('playclean_user', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const completeLearningModule = async (moduleId, options = {}) => {
+    try {
+      const res = await apiService.athlete.completeModule(moduleId, options);
+      if (res && res.success) {
+        if (res.updated_athlete) {
+          updateAthleteStats({
+            xp: res.updated_athlete.xp,
+            levelNum: res.updated_athlete.level_num,
+            levelTitle: res.updated_athlete.level_title,
+            streak: res.updated_athlete.streak_count,
+            knowledgeScore: res.updated_athlete.knowledge_score,
+            newlyUnlockedBadges: res.updated_athlete.newly_unlocked_badges,
+            badges: res.updated_athlete.all_badges
+          });
+        }
+        setUser(prev => {
+          const updated = {
+            ...prev,
+            moduleProgress: res.user_progress || prev.moduleProgress
+          };
+          localStorage.setItem('playclean_user', JSON.stringify(updated));
+          return updated;
+        });
+        return res;
+      }
+    } catch (err) {
+      console.error('Failed to complete module:', err);
+    }
+  };
+
+  const activeSportContent = getSportContent(user);
 
   return (
     <AppContext.Provider value={{
@@ -151,9 +407,17 @@ export const AppProvider = ({ children }) => {
       t,
       isOnline,
       syncStatus,
+      showOnboarding,
+      setShowOnboarding,
       addXp,
-      switchRole,
-      activeSportContent
+      isAuthLoading,
+      activeSportContent,
+      recordQuizResult,
+      recordScenarioResult,
+      updateAthleteStats,
+      completeLearningModule,
+      isInstallable: Boolean(installPromptEvent),
+      promptInstall
     }}>
       {children}
     </AppContext.Provider>

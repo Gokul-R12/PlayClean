@@ -11,8 +11,15 @@ frontend/dist/
 .env.local
 *.log
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
 # IDE & OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
