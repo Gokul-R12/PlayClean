@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../store/AppContext';
-import { Gamepad2, ShieldCheck, CheckCircle2, RotateCcw, AlertCircle, ArrowRight } from 'lucide-react';
+import { Gamepad2, ShieldCheck, CheckCircle2, RotateCcw, ArrowRight, ArrowLeft } from 'lucide-react';
 import apiService from '../services/api';
 
 export const ScenarioSimulatorView = () => {
-  const { user, addXp, activeSportContent, recordScenarioResult } = useApp();
+  const { user, addXp, activeSportContent, recordScenarioResult, setCurrentView, t } = useApp();
   const [selectedScenarioIndex, setSelectedScenarioIndex] = useState(0);
   const [selectedChoice, setSelectedChoice] = useState(null);
   const [completed, setCompleted] = useState(false);
@@ -38,7 +38,6 @@ export const ScenarioSimulatorView = () => {
     return () => { isMounted = false; };
   }, [user.sport]);
 
-  // Merge backend scenarios with active sport scenarios
   const localScenarios = (activeSportContent.scenarios && activeSportContent.scenarios.length > 0)
     ? activeSportContent.scenarios
     : [
@@ -59,52 +58,66 @@ export const ScenarioSimulatorView = () => {
               text: 'Leave the venue without signing',
               isCorrect: false,
               score: 0,
-              feedback: 'Evading collection is an Anti-Doping Rule Violation.'
+              feedback: 'Evading sample collection constitutes an anti-doping rule violation (ADRV).'
+            },
+            {
+              text: 'Go to locker room alone to shower first',
+              isCorrect: false,
+              score: 20,
+              feedback: 'You must remain under direct chaperone observation at all times.'
             }
-          ]
+          ],
+          xp_reward: 150
         }
       ];
 
-  const scenarios = [...backendScenarios, ...localScenarios.filter(ls => !backendScenarios.some(bs => bs.id === ls.id))];
+  const scenarios = backendScenarios.length > 0 ? backendScenarios : localScenarios;
   const currentSc = scenarios[selectedScenarioIndex] || scenarios[0];
 
-  const handleSelectChoice = async (index) => {
-    setSelectedChoice(index);
+  const handleSelectChoice = (choiceIndex) => {
+    if (completed) return;
+    setSelectedChoice(choiceIndex);
     setCompleted(true);
-    const choice = currentSc.choices[index];
-    let isCorrect = choice.isCorrect;
-    let feedback = choice.feedback;
-    let xpEarned = isCorrect ? (currentSc.xp_reward || 150) : 20;
 
-    try {
-      const res = await apiService.games.completeScenario(currentSc.id, { choice_index: index });
-      if (res && res.success) {
-        isCorrect = res.is_correct;
-        feedback = res.feedback || feedback;
-        xpEarned = res.xp_earned || xpEarned;
+    const choice = currentSc.choices[choiceIndex];
+    if (choice) {
+      setFeedbackText(choice.feedback);
+      if (choice.isCorrect) {
+        addXp(currentSc.xp_reward || 150);
       }
-    } catch (err) {
-      console.warn('Backend scenario complete error (using client state):', err.message);
-    }
-
-    setFeedbackText(feedback);
-    addXp(xpEarned);
-    if (recordScenarioResult) {
-      recordScenarioResult(currentSc.id, isCorrect, choice.score || (isCorrect ? 100 : 20), xpEarned);
+      if (recordScenarioResult) {
+        recordScenarioResult(currentSc.id, choice.isCorrect, choice.score, currentSc.xp_reward || 150);
+      }
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-24 md:pb-8">
+    <div className="max-w-2xl mx-auto space-y-6 pb-20">
       
+      {/* Back button */}
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setCurrentView('home')}
+          className="inline-flex items-center space-x-1.5 text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown-soft hover:text-pc-orange transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Home</span>
+        </button>
+      </div>
+
       {/* View Header */}
-      <div className="flex items-center space-x-3 bg-slate-900 border border-slate-800 p-4 rounded-3xl">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+      <div className="flex items-center space-x-3 bg-white border-2 border-pc-cream p-5 rounded-3xl shadow-soft">
+        <div className="w-12 h-12 rounded-2xl bg-pc-cream border-2 border-pc-orange flex items-center justify-center text-pc-orange shadow-xs">
           <Gamepad2 className="w-6 h-6 stroke-[2.5]" />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-white font-outfit">{user.sportIcon} {user.sport} Interactive Scenario Simulator</h2>
-          <p className="text-xs text-slate-400">Practice real-world anti-doping situations & sample collection workflows</p>
+          <h2 className="text-xl font-black text-pc-brown font-outfit m-0">
+            {user.sportIcon} {user.sport} {t('scenario.title', 'Interactive Scenario Simulator')}
+          </h2>
+          <p className="text-xs text-pc-brown-soft mt-0.5 m-0">
+            {t('scenario.subtitle', 'Practice real-world anti-doping situations & sample collection workflows')}
+          </p>
         </div>
       </div>
 
@@ -121,45 +134,49 @@ export const ScenarioSimulatorView = () => {
                 setCompleted(false);
                 setFeedbackText(null);
               }}
-              className={`px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition-all border flex items-center space-x-1.5 cursor-pointer ${
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold font-outfit uppercase tracking-wider whitespace-nowrap transition-all border-2 flex items-center space-x-1.5 cursor-pointer ${
                 selectedScenarioIndex === idx
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md'
-                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                  ? 'bg-pc-orange text-white border-pc-orange shadow-soft'
+                  : 'bg-white text-pc-brown-soft border-pc-cream hover:border-pc-orange/50 hover:text-pc-brown'
               }`}
             >
               <span>{sc.title}</span>
-              {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 fill-emerald-950" />}
+              {isDone && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
             </button>
           );
         })}
       </div>
 
       {/* Main Scenario Display Card */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
+      <div className="bg-white border-2 border-pc-cream rounded-3xl p-6 sm:p-8 shadow-soft space-y-6">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-widest text-emerald-400 bg-emerald-950/80 px-3 py-1 rounded-full border border-emerald-800/60">
+          <span className="text-xs font-black uppercase tracking-widest text-pc-orange-dark bg-pc-cream px-3 py-1 rounded-full border border-[#e3d1b8] font-outfit">
             {user.sportIcon} {currentSc.sport || user.sport} Scenario
           </span>
-          <h3 className="text-2xl font-bold text-white font-outfit mt-3">{currentSc.title}</h3>
-          <p className="text-sm text-slate-300 mt-1">{currentSc.description}</p>
+          <h3 className="text-xl sm:text-2xl font-black text-pc-brown font-outfit mt-3 m-0">{currentSc.title}</h3>
+          <p className="text-sm text-pc-brown-soft mt-1 leading-relaxed">{currentSc.description}</p>
         </div>
 
-        <div className="bg-slate-950/80 border border-slate-800 p-4 rounded-2xl text-sm font-medium text-slate-200 leading-relaxed">
-          <span className="text-xs font-bold text-emerald-400 block uppercase tracking-wider mb-1">Situation Prompt</span>
+        <div className="bg-pc-cream/40 border border-[#e3d1b8] p-4 rounded-2xl text-sm font-medium text-pc-brown leading-relaxed">
+          <span className="text-xs font-black text-pc-orange-dark block uppercase tracking-wider mb-1 font-outfit">
+            {t('scenario.prompt_label', 'Situation Prompt')}
+          </span>
           "{currentSc.prompt}"
         </div>
 
         {/* Decisions Choices */}
         <div className="space-y-3">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">What is your decision?</span>
+          <span className="text-xs font-black text-pc-brown uppercase tracking-wider block font-outfit">
+            {t('scenario.decision_label', 'What is your decision?')}
+          </span>
           {currentSc.choices.map((choice, idx) => {
             const isSelected = selectedChoice === idx;
-            let choiceStyle = "bg-slate-950/60 border-slate-800 text-slate-200 hover:border-slate-700 cursor-pointer";
+            let choiceStyle = "bg-white border-2 border-pc-cream text-pc-brown hover:border-pc-orange hover:bg-pc-cream/20 cursor-pointer";
 
             if (completed) {
-              if (choice.isCorrect) choiceStyle = "bg-emerald-950/80 border-emerald-500 text-emerald-300 font-bold";
-              else if (isSelected) choiceStyle = "bg-rose-950/80 border-rose-500 text-rose-300 font-bold";
-              else choiceStyle = "bg-slate-950/30 border-slate-800/40 text-slate-500 opacity-50";
+              if (choice.isCorrect) choiceStyle = "bg-green-50 border-2 border-green-500 text-green-900 font-bold";
+              else if (isSelected) choiceStyle = "bg-red-50 border-2 border-red-500 text-red-900 font-bold";
+              else choiceStyle = "bg-pc-off-white/70 border border-pc-cream text-pc-brown-soft/50 opacity-50";
             }
 
             return (
@@ -167,10 +184,10 @@ export const ScenarioSimulatorView = () => {
                 key={idx}
                 disabled={completed}
                 onClick={() => handleSelectChoice(idx)}
-                className={`w-full p-4 rounded-2xl text-xs sm:text-sm text-left border transition-all flex items-start justify-between ${choiceStyle}`}
+                className={`w-full p-4 rounded-2xl text-xs sm:text-sm text-left transition-all flex items-start justify-between font-medium ${choiceStyle}`}
               >
                 <span>{choice.text}</span>
-                {completed && choice.isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 ml-2 mt-0.5" />}
+                {completed && choice.isCorrect && <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 ml-2 mt-0.5" />}
               </button>
             );
           })}
@@ -178,56 +195,56 @@ export const ScenarioSimulatorView = () => {
 
         {/* Outcome Feedback Card */}
         {completed && selectedChoice !== null && (
-          <div className="pt-6 border-t border-slate-800 space-y-4">
+          <div className="pt-4 border-t border-pc-cream space-y-4">
             <div className={`p-4 rounded-2xl border text-xs leading-relaxed ${
               currentSc.choices[selectedChoice].isCorrect
-                ? 'bg-emerald-950/60 border-emerald-800 text-emerald-200'
-                : 'bg-rose-950/60 border-rose-800 text-rose-200'
+                ? 'bg-green-50 border-green-200 text-green-900'
+                : 'bg-red-50 border-red-200 text-red-900'
             }`}>
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-extrabold uppercase text-sm">
+              <div className="flex items-center justify-between mb-2 font-outfit">
+                <span className="font-black uppercase text-sm">
                   {currentSc.choices[selectedChoice].isCorrect ? 'Outstanding Decision!' : 'Violation Risk Detected'}
                 </span>
-                <span className="bg-slate-900 px-3 py-1 rounded-full font-bold border border-slate-800">
-                  Decision Quality: {currentSc.choices[selectedChoice].score}/100
+                <span className="bg-white px-2.5 py-1 rounded-full font-bold border border-pc-cream text-[11px] text-pc-brown">
+                  {t('scenario.quality', 'Decision Quality')}: {currentSc.choices[selectedChoice].score}/100
                 </span>
               </div>
-              <p>{feedbackText || currentSc.choices[selectedChoice].feedback}</p>
+              <p className="m-0 leading-relaxed font-normal">{feedbackText || currentSc.choices[selectedChoice].feedback}</p>
             </div>
 
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center gap-3">
               <button
                 onClick={() => {
                   setSelectedChoice(null);
                   setCompleted(false);
                   setFeedbackText(null);
                 }}
-                className="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 border border-slate-700 transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border-2 border-pc-cream text-pc-brown font-bold font-outfit text-xs uppercase tracking-wider hover:bg-pc-cream transition-colors flex items-center space-x-1.5"
               >
-                <RotateCcw className="w-4 h-4 text-emerald-400" />
-                <span>Replay Scenario</span>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{t('scenario.replay', 'Replay Scenario')}</span>
               </button>
 
-              {selectedScenarioIndex < scenarios.length - 1 && (
-                <button
-                  onClick={() => {
-                    setSelectedScenarioIndex(prev => prev + 1);
-                    setSelectedChoice(null);
-                    setCompleted(false);
-                    setFeedbackText(null);
-                  }}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-xs flex items-center space-x-1.5 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
-                >
-                  <span>Next Scenario</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
+              <button
+                onClick={() => {
+                  const nextIdx = (selectedScenarioIndex + 1) % scenarios.length;
+                  setSelectedScenarioIndex(nextIdx);
+                  setSelectedChoice(null);
+                  setCompleted(false);
+                  setFeedbackText(null);
+                }}
+                className="px-5 py-2.5 rounded-xl bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit text-xs uppercase tracking-wider shadow-soft flex items-center space-x-1.5"
+              >
+                <span>Next Scenario</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         )}
 
       </div>
-
     </div>
   );
 };
+
+export default ScenarioSimulatorView;

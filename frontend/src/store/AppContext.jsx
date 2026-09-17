@@ -40,8 +40,34 @@ export const AppProvider = ({ children }) => {
     isLoggedIn: false
   });
 
+  const getViewFromPath = (pathname) => {
+    const p = (pathname || '').toLowerCase().replace(/\/$/, '');
+    if (p === '/login') return 'login';
+    if (p === '/register') return 'register';
+    if (p === '/onboarding') return 'onboarding';
+    if (p === '/journey') return 'journey';
+    if (p === '/scan') return 'scan';
+    if (p === '/profile' || p === '/leaderboard') return 'profile';
+    if (p === '/home') return 'home';
+    return 'landing';
+  };
+
+  const getPathFromView = (view) => {
+    switch (view) {
+      case 'login': return '/login';
+      case 'register': return '/register';
+      case 'onboarding': return '/onboarding';
+      case 'journey': return '/journey';
+      case 'scan': return '/scan';
+      case 'profile': return '/profile';
+      case 'home': return '/home';
+      case 'landing':
+      default: return '/';
+    }
+  };
+
   const [isAuthLoading, setIsAuthLoading] = useState(Boolean(apiService.getToken()));
-  const [currentView, setCurrentView] = useState('landing');
+  const [currentView, setCurrentViewState] = useState(() => getViewFromPath(window.location.pathname));
   const [language, setLanguage] = useState(localStorage.getItem('playclean_lang') || 'en');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [syncStatus, setSyncStatus] = useState(navigator.onLine ? 'ONLINE' : 'OFFLINE');
@@ -49,6 +75,28 @@ export const AppProvider = ({ children }) => {
     return localStorage.getItem('playclean_onboarded') !== 'true';
   });
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
+
+  const setCurrentView = (view, replace = false) => {
+    setCurrentViewState(view);
+    const targetPath = getPathFromView(view);
+    if (window.location.pathname !== targetPath) {
+      if (replace) {
+        window.history.replaceState({}, '', targetPath);
+      } else {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+  };
+
+  // Sync browser back/forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      const view = getViewFromPath(window.location.pathname);
+      setCurrentViewState(view);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Capture PWA Install Prompt Event
   useEffect(() => {
@@ -150,7 +198,14 @@ export const AppProvider = ({ children }) => {
 
           if (u.role === 'coach') setCurrentView('coach_dash');
           else if (u.role === 'admin') setCurrentView('admin_dash');
-          else setCurrentView('dashboard');
+          else {
+            const initialPathView = getViewFromPath(window.location.pathname);
+            if (['journey', 'scan', 'profile', 'home'].includes(initialPathView)) {
+              setCurrentView(initialPathView);
+            } else {
+              setCurrentView('home');
+            }
+          }
         } else {
           apiService.setToken(null);
           localStorage.removeItem('playclean_user');
@@ -169,7 +224,20 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   const goToLogin = () => {
-    setCurrentView('auth');
+    setCurrentView('login');
+  };
+
+  const goToRegister = () => {
+    setCurrentView('register');
+  };
+
+  const resetOnboarding = () => {
+    localStorage.removeItem('playclean_onboarded');
+    if (user.id) {
+      localStorage.removeItem(`playclean_onboarded_${user.id}`);
+    }
+    setShowOnboarding(true);
+    setCurrentView('onboarding');
   };
 
   const loginUser = (authResult) => {
@@ -217,9 +285,22 @@ export const AppProvider = ({ children }) => {
       changeLanguage(userData.preferred_language || userData.preferredLanguage);
     }
 
+    // Determine onboarding completion: new users need onboarding, existing demo users bypass unless reset
+    const isOnboarded = localStorage.getItem(`playclean_onboarded_${updated.id}`) === 'true' || 
+                        localStorage.getItem('playclean_onboarded') === 'true' ||
+                        (profile.sport_id && profile.athlete_level && updated.email === 'aarav@playclean.org');
+
+    setShowOnboarding(!isOnboarded);
+
     if (updated.role === 'coach') setCurrentView('coach_dash');
     else if (updated.role === 'admin') setCurrentView('admin_dash');
-    else setCurrentView('dashboard');
+    else {
+      if (!isOnboarded) {
+        setCurrentView('onboarding');
+      } else {
+        setCurrentView('home');
+      }
+    }
   };
 
   const logoutUser = () => {
@@ -257,16 +338,80 @@ export const AppProvider = ({ children }) => {
   const changeLanguage = (lang) => {
     setLanguage(lang);
     localStorage.setItem('playclean_lang', lang);
+    if (apiService.getToken()) {
+      apiService.athlete.updateProfile({ preferred_language: lang }).catch(() => {});
+    }
   };
 
-  const t = (keyPath) => {
-    const keys = keyPath.split('.');
-    let current = translations[language] || translations['en'];
-    for (const key of keys) {
-      if (!current || current[key] === undefined) return keyPath;
-      current = current[key];
+  const keyAliases = {
+    'nav.learningMap': 'nav.journey',
+    'nav.learning_map': 'nav.journey',
+    'nav.scanner': 'nav.scan',
+    'nav.quiz': 'nav.games',
+    'nav.scenarios': 'nav.games',
+    'nav.substances': 'substances.title',
+    'nav.leaderboard': 'leaderboard.title',
+    'home.missionTitle': 'home.todays_mission',
+    'home.playMission': 'home.play_mission',
+    'home.journey': 'home.your_journey',
+    'home.dailyQuests': 'home.daily_quests_title',
+    'home.coachTip': 'home.coach_tip',
+    'quiz.title': 'quiz.completed_title',
+    'quiz.submitAnswer': 'quiz.submit',
+    'scanner.cameraScan': 'scanner.scan_medicine',
+    'substances.filterAll': 'substances.filter_all',
+    'profile.title': 'profile.athlete_profile',
+    'profile.totalXp': 'profile.total_xp',
+    'profile.cleanScore': 'profile.clean_score',
+    'profile.settings': 'profile.game_preferences',
+    'profile.badges': 'profile.earned_badges',
+    'profile.logout': 'profile.logout_btn'
+  };
+
+  const resolveInDict = (dict, pathStr) => {
+    if (!dict || !pathStr) return undefined;
+    const keys = pathStr.split('.');
+    let curr = dict;
+    let ok = true;
+    for (const k of keys) {
+      if (curr && typeof curr === 'object' && k in curr) {
+        curr = curr[k];
+      } else {
+        const snake = k.replace(/([A-Z])/g, '_$1').toLowerCase();
+        if (curr && typeof curr === 'object' && snake in curr) {
+          curr = curr[snake];
+        } else {
+          const camel = k.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+          if (curr && typeof curr === 'object' && camel in curr) {
+            curr = curr[camel];
+          } else {
+            ok = false;
+            break;
+          }
+        }
+      }
     }
-    return current;
+    if (ok && typeof curr === 'string') return curr;
+    if (keyAliases[pathStr]) {
+      return resolveInDict(dict, keyAliases[pathStr]);
+    }
+    return undefined;
+  };
+
+  const t = (keyPath, fallback = null) => {
+    if (!keyPath || typeof keyPath !== 'string') return fallback || '';
+    
+    // 1. Resolve in current language
+    let val = resolveInDict(translations[language], keyPath);
+    if (val !== undefined) return val;
+
+    // 2. Fallback to English
+    if (language !== 'en') {
+      val = resolveInDict(translations['en'], keyPath);
+      if (val !== undefined) return val;
+    }
+
+    return fallback !== null ? fallback : keyPath;
   };
 
   const addXp = (amount) => {
@@ -398,6 +543,8 @@ export const AppProvider = ({ children }) => {
       user,
       setUser,
       goToLogin,
+      goToRegister,
+      resetOnboarding,
       loginUser,
       logoutUser,
       currentView,

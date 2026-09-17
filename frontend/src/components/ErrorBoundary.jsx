@@ -39,25 +39,25 @@ export class ErrorBoundary extends React.Component {
       const errorMsg = this.state.error?.message || 'An unexpected rendering error occurred.';
 
       return (
-        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-slate-900 border border-rose-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-center">
+        <div className="min-h-screen bg-[#FAF7F2] text-[#29170F] flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white border-2 border-[#EADBC8] rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 text-center">
             
             {/* Warning Icon Badge */}
-            <div className="w-16 h-16 mx-auto rounded-3xl bg-rose-500/20 text-rose-400 border border-rose-500/40 flex items-center justify-center shadow-lg shadow-rose-500/20">
+            <div className="w-16 h-16 mx-auto rounded-3xl bg-rose-50 text-rose-600 border-2 border-rose-200 flex items-center justify-center shadow-sm">
               <AlertTriangle className="w-8 h-8 stroke-[2.5]" />
             </div>
 
             {/* Title & Description */}
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-white font-outfit">Interface Interruption</h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h2 className="text-2xl font-black text-[#29170F] font-outfit">Interface Interruption</h2>
+              <p className="text-xs font-semibold text-[#6B4636] leading-relaxed">
                 PlayClean encountered an unexpected error while rendering this view. Your session data remains safe.
               </p>
             </div>
 
             {/* Error Message Box */}
-            <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 text-left text-xs font-mono text-rose-300 break-words max-h-32 overflow-y-auto">
-              <p className="font-semibold text-rose-400 mb-1">Error Trace:</p>
+            <div className="bg-[#FFF8EE] border-2 border-[#F0D5B0] rounded-2xl p-3.5 text-left text-xs font-mono text-[#6B4636] break-words max-h-32 overflow-y-auto">
+              <p className="font-bold text-[#B85814] mb-1">Error Trace:</p>
               {errorMsg}
             </div>
 
@@ -65,15 +65,15 @@ export class ErrorBoundary extends React.Component {
             <div className="space-y-2.5 pt-2">
               <button
                 onClick={this.handleReset}
-                className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center space-x-2 cursor-pointer"
+                className="w-full bg-[#D66F1F] hover:bg-[#B85814] text-white font-black py-3 rounded-2xl text-sm transition-all shadow-sm flex items-center justify-center space-x-2 cursor-pointer"
               >
                 <Home className="w-4 h-4" />
-                <span>Return to Dashboard</span>
+                <span>Return to Home</span>
               </button>
 
               <button
                 onClick={this.handleReload}
-                className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 rounded-2xl text-sm transition-all border border-slate-700 flex items-center justify-center space-x-2 cursor-pointer"
+                className="w-full bg-[#FAF7F2] hover:bg-[#F4E7D2] text-[#6B4636] font-bold py-3 rounded-2xl text-sm transition-all border-2 border-[#EADBC8] flex items-center justify-center space-x-2 cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Reload Application</span>
@@ -81,7 +81,7 @@ export class ErrorBoundary extends React.Component {
 
               <button
                 onClick={this.handleLogout}
-                className="w-full text-slate-400 hover:text-rose-400 text-xs font-semibold py-2 transition-colors flex items-center justify-center space-x-1 cursor-pointer"
+                className="w-full text-[#8D6B5A] hover:text-rose-600 text-xs font-bold py-2 transition-colors flex items-center justify-center space-x-1 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Reset Session & Sign Out</span>

@@ -164,31 +164,35 @@ export const AdminDashboard = () => {
       
       {/* Toast Notification */}
       {notification && (
-        <div className="fixed top-20 right-6 z-50 bg-emerald-500 text-slate-950 px-4 py-3 rounded-2xl shadow-xl font-bold text-xs flex items-center space-x-2 animate-bounce">
+        <div className="fixed top-20 right-6 z-50 bg-[#D66F1F] text-white px-5 py-3 rounded-2xl shadow-xl font-black text-xs flex items-center space-x-2 animate-bounce">
           <CheckCircle2 className="w-4 h-4" />
           <span>{notification}</span>
         </div>
       )}
 
       {/* Admin Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-blue-950/60 border border-blue-800/40 p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="bg-gradient-to-r from-[#FFF8EE] to-[#F4E7D2] border-2 border-[#EADBC8] p-6 sm:p-8 rounded-3xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-widest text-blue-400">NADA / WADA System Administrator Console</span>
-          <h1 className="text-3xl font-black text-white font-outfit mt-1">PlayClean Control Hub</h1>
-          <p className="text-xs text-slate-400 mt-1">Manage platform users, sports, quiz question repository, and prohibited substance database</p>
+          <span className="text-xs font-black uppercase tracking-widest text-[#D66F1F]">
+            NADA / WADA System Administrator Console
+          </span>
+          <h1 className="text-3xl font-black text-[#29170F] font-outfit mt-1">PlayClean Control Hub</h1>
+          <p className="text-xs font-semibold text-[#6B4636] mt-1">
+            Manage platform users, sports, quiz question repository, and prohibited substance database
+          </p>
         </div>
 
         <div className="flex gap-2">
           <button
             onClick={() => setShowAddQuizModal(true)}
-            className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-4 py-2.5 rounded-2xl text-xs flex items-center space-x-1.5 shadow-lg shadow-emerald-500/20 cursor-pointer"
+            className="bg-[#D66F1F] hover:bg-[#B85814] text-white font-black px-4 py-2.5 rounded-2xl text-xs flex items-center space-x-1.5 shadow-sm cursor-pointer transition-all hover:scale-[1.02]"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>Add Quiz Question</span>
           </button>
           <button
             onClick={() => setShowAddSubstanceModal(true)}
-            className="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-2xl text-xs flex items-center space-x-1.5 shadow-lg cursor-pointer"
+            className="bg-white hover:bg-[#FAF7F2] text-[#29170F] border-2 border-[#EADBC8] font-black px-4 py-2.5 rounded-2xl text-xs flex items-center space-x-1.5 shadow-sm cursor-pointer transition-all hover:scale-[1.02]"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>Add Substance</span>
@@ -197,7 +201,7 @@ export const AdminDashboard = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
           { id: 'metrics', label: 'System Analytics' },
           { id: 'users', label: 'User Directory' },
@@ -207,10 +211,10 @@ export const AdminDashboard = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider transition-all border cursor-pointer ${
+            className={`py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all border-2 cursor-pointer ${
               activeTab === tab.id
-                ? 'bg-blue-600 text-white border-blue-500 shadow'
-                : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                ? 'bg-[#D66F1F] text-white border-[#B85814] shadow-sm'
+                : 'bg-white text-[#6B4636] border-[#EADBC8] hover:bg-[#FAF7F2]'
             }`}
           >
             {tab.label}
@@ -222,11 +226,11 @@ export const AdminDashboard = () => {
       {activeTab === 'metrics' && (
         <div className="space-y-6">
           {adminError && (
-            <div className="p-4 bg-rose-950/80 border border-rose-800 rounded-2xl flex items-center justify-between text-xs text-rose-300">
+            <div className="p-4 bg-rose-50 border-2 border-rose-200 rounded-2xl flex items-center justify-between text-xs text-rose-800 font-bold">
               <span>{adminError}</span>
               <button
                 onClick={loadMetrics}
-                className="px-3 py-1 bg-rose-900 hover:bg-rose-800 text-white rounded-xl font-bold cursor-pointer transition-colors"
+                className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold cursor-pointer transition-colors"
               >
                 Retry
               </button>
@@ -235,28 +239,28 @@ export const AdminDashboard = () => {
 
           {metricsLoading && (
             <div className="py-12 text-center space-y-2">
-              <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin mx-auto" />
-              <p className="text-xs text-slate-400">Loading live administrative metrics from MySQL...</p>
+              <RefreshCw className="w-6 h-6 text-[#D66F1F] animate-spin mx-auto" />
+              <p className="text-xs font-semibold text-[#6B4636]">Loading live administrative metrics...</p>
             </div>
           )}
 
           {!metricsLoading && metrics && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-                <span className="text-xs font-semibold text-slate-400 block mb-1">Total Platform Users</span>
-                <div className="text-3xl font-black text-white font-outfit">{metrics.total_users ?? 0}</div>
+              <div className="bg-white border-2 border-[#EADBC8] p-5 rounded-3xl shadow-sm">
+                <span className="text-xs font-bold text-[#8D6B5A] block mb-1">Total Platform Users</span>
+                <div className="text-3xl font-black text-[#29170F] font-outfit">{metrics.total_users ?? 0}</div>
               </div>
-              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-                <span className="text-xs font-semibold text-slate-400 block mb-1">Registered Athletes</span>
-                <div className="text-3xl font-black text-emerald-400 font-outfit">{metrics.total_athletes ?? 0}</div>
+              <div className="bg-white border-2 border-[#EADBC8] p-5 rounded-3xl shadow-sm">
+                <span className="text-xs font-bold text-[#8D6B5A] block mb-1">Registered Athletes</span>
+                <div className="text-3xl font-black text-[#D66F1F] font-outfit">{metrics.total_athletes ?? 0}</div>
               </div>
-              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-                <span className="text-xs font-semibold text-slate-400 block mb-1">Quizzes Completed</span>
-                <div className="text-3xl font-black text-blue-400 font-outfit">{metrics.total_quizzes_completed ?? 0}</div>
+              <div className="bg-white border-2 border-[#EADBC8] p-5 rounded-3xl shadow-sm">
+                <span className="text-xs font-bold text-[#8D6B5A] block mb-1">Quizzes Completed</span>
+                <div className="text-3xl font-black text-emerald-700 font-outfit">{metrics.total_quizzes_completed ?? 0}</div>
               </div>
-              <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
-                <span className="text-xs font-semibold text-slate-400 block mb-1">OCR Scans Performed</span>
-                <div className="text-3xl font-black text-amber-400 font-outfit">{metrics.total_scans_performed ?? 0}</div>
+              <div className="bg-white border-2 border-[#EADBC8] p-5 rounded-3xl shadow-sm">
+                <span className="text-xs font-bold text-[#8D6B5A] block mb-1">OCR Scans Performed</span>
+                <div className="text-3xl font-black text-[#B85814] font-outfit">{metrics.total_scans_performed ?? 0}</div>
               </div>
             </div>
           )}
@@ -265,43 +269,43 @@ export const AdminDashboard = () => {
 
       {/* Tab Contents: Users */}
       {activeTab === 'users' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+        <div className="bg-white border-2 border-[#EADBC8] rounded-3xl p-6 shadow-sm space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-lg font-bold text-white font-outfit">User Management Directory</h3>
-            {loading && <RefreshCw className="w-4 h-4 text-slate-400 animate-spin" />}
+            <h3 className="text-lg font-black text-[#29170F] font-outfit">User Management Directory</h3>
+            {loading && <RefreshCw className="w-4 h-4 text-[#D66F1F] animate-spin" />}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950 uppercase text-[10px] font-extrabold tracking-wider text-slate-400 border-b border-slate-800">
+            <table className="w-full text-left text-xs text-[#29170F]">
+              <thead className="bg-[#FAF7F2] uppercase text-[10px] font-black tracking-wider text-[#6B4636] border-b-2 border-[#EADBC8]">
                 <tr>
-                  <th className="p-3">User Name</th>
-                  <th className="p-3">Email</th>
-                  <th className="p-3">Role</th>
-                  <th className="p-3">Language</th>
-                  <th className="p-3 text-right">Status</th>
+                  <th className="p-3.5">User Name</th>
+                  <th className="p-3.5">Email</th>
+                  <th className="p-3.5">Role</th>
+                  <th className="p-3.5">Language</th>
+                  <th className="p-3.5 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-[#EADBC8] border-b border-[#EADBC8]">
                 {!loading && users.length === 0 && (
                   <tr>
-                    <td colSpan="5" className="p-6 text-center text-slate-400">No users found in database.</td>
+                    <td colSpan="5" className="p-6 text-center text-[#8D6B5A]">No users found in database.</td>
                   </tr>
                 )}
                 {users.map((u, i) => (
-                  <tr key={u.id || i} className="hover:bg-slate-850/60">
-                    <td className="p-3 font-bold text-white">{u.full_name || u.name}</td>
-                    <td className="p-3 text-slate-400">{u.email}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
-                        u.role === 'admin' ? 'bg-purple-950 text-purple-400 border-purple-800' :
-                        u.role === 'coach' ? 'bg-blue-950 text-blue-400 border-blue-800' :
-                        'bg-emerald-950 text-emerald-400 border-emerald-800'
+                  <tr key={u.id || i} className="hover:bg-[#FAF7F2] transition-colors">
+                    <td className="p-3.5 font-bold text-[#29170F]">{u.full_name || u.name}</td>
+                    <td className="p-3.5 text-[#6B4636]">{u.email}</td>
+                    <td className="p-3.5">
+                      <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border ${
+                        u.role === 'admin' ? 'bg-purple-50 text-purple-700 border-purple-200' :
+                        u.role === 'coach' ? 'bg-amber-50 text-amber-800 border-amber-200' :
+                        'bg-emerald-50 text-emerald-700 border-emerald-200'
                       }`}>
                         {u.role}
                       </span>
                     </td>
-                    <td className="p-3 uppercase">{u.preferred_language || u.language || 'en'}</td>
-                    <td className="p-3 text-right text-emerald-400 font-semibold">Active</td>
+                    <td className="p-3.5 uppercase font-bold text-[#8D6B5A]">{u.preferred_language || u.language || 'en'}</td>
+                    <td className="p-3.5 text-right text-emerald-700 font-bold">Active</td>
                   </tr>
                 ))}
               </tbody>
@@ -312,20 +316,20 @@ export const AdminDashboard = () => {
 
       {/* Tab Contents: Quizzes */}
       {activeTab === 'quizzes' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+        <div className="bg-white border-2 border-[#EADBC8] rounded-3xl p-6 shadow-sm space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-lg font-bold text-white font-outfit">Quiz Question Repository</h3>
-            {loading && <RefreshCw className="w-4 h-4 text-slate-400 animate-spin" />}
+            <h3 className="text-lg font-black text-[#29170F] font-outfit">Quiz Question Repository</h3>
+            {loading && <RefreshCw className="w-4 h-4 text-[#D66F1F] animate-spin" />}
           </div>
           <div className="space-y-3">
             {quizzes.map((q, idx) => (
-              <div key={q.id || idx} className="bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-2">
+              <div key={q.id || idx} className="bg-[#FAF7F2] border-2 border-[#EADBC8] p-4 rounded-2xl space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">{q.topic} • {q.difficulty}</span>
-                  <span className="text-xs font-bold text-amber-400">+{q.xp_reward || 100} XP</span>
+                  <span className="text-xs font-black text-[#D66F1F] uppercase tracking-wider">{q.topic} • {q.difficulty}</span>
+                  <span className="text-xs font-black text-amber-700">+{q.xp_reward || 100} XP</span>
                 </div>
-                <p className="text-sm font-semibold text-white">{q.question_text}</p>
-                <p className="text-xs text-slate-400">Explanation: {q.explanation}</p>
+                <p className="text-sm font-bold text-[#29170F]">{q.question_text}</p>
+                <p className="text-xs text-[#6B4636]">Explanation: {q.explanation}</p>
               </div>
             ))}
           </div>
@@ -334,22 +338,22 @@ export const AdminDashboard = () => {
 
       {/* Tab Contents: Substances */}
       {activeTab === 'substances' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+        <div className="bg-white border-2 border-[#EADBC8] rounded-3xl p-6 shadow-sm space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-lg font-bold text-white font-outfit">Prohibited Substance Database</h3>
-            {loading && <RefreshCw className="w-4 h-4 text-slate-400 animate-spin" />}
+            <h3 className="text-lg font-black text-[#29170F] font-outfit">Prohibited Substance Database</h3>
+            {loading && <RefreshCw className="w-4 h-4 text-[#D66F1F] animate-spin" />}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {substances.map((s, idx) => (
-              <div key={s.id || idx} className="bg-slate-950 border border-slate-800 p-4 rounded-2xl space-y-2">
+              <div key={s.id || idx} className="bg-[#FAF7F2] border-2 border-[#EADBC8] p-4 rounded-2xl space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-bold text-white">{s.name}</span>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 bg-rose-950 text-rose-400 rounded border border-rose-800">
+                  <span className="text-sm font-black text-[#29170F]">{s.name}</span>
+                  <span className="text-[10px] font-black uppercase px-2.5 py-0.5 bg-rose-50 text-rose-700 rounded-full border border-rose-200">
                     {s.wada_code}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">{s.category}</p>
-                <p className="text-xs text-slate-300 line-clamp-2">{s.description}</p>
+                <p className="text-xs font-bold text-[#D66F1F]">{s.category}</p>
+                <p className="text-xs text-[#6B4636] line-clamp-2">{s.description}</p>
               </div>
             ))}
           </div>
@@ -358,42 +362,42 @@ export const AdminDashboard = () => {
 
       {/* Add Quiz Modal */}
       {showAddQuizModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-white">Add New Quiz Question</h3>
-              <button onClick={() => setShowAddQuizModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
-                <X className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 bg-[#29170F]/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FAF7F2] border-2 border-[#EADBC8] rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b-2 border-[#EADBC8] pb-3">
+              <h3 className="text-lg font-black text-[#29170F]">Add New Quiz Question</h3>
+              <button onClick={() => setShowAddQuizModal(false)} className="w-8 h-8 rounded-full bg-white border border-[#EADBC8] text-[#6B4636] font-bold flex items-center justify-center text-sm cursor-pointer">
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleAddQuizSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleAddQuizSubmit} className="space-y-3.5 text-xs font-semibold text-[#29170F]">
               <div>
-                <label className="block text-slate-400 mb-1">Question Text</label>
+                <label className="block text-[#6B4636] mb-1 font-bold">Question Text</label>
                 <textarea
                   required
                   rows={2}
                   value={quizForm.question_text}
                   onChange={e => setQuizForm({ ...quizForm, question_text: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-white"
+                  className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-3 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                   placeholder="Enter the question..."
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-slate-400 mb-1">Topic</label>
+                  <label className="block text-[#6B4636] mb-1 font-bold">Topic</label>
                   <input
                     type="text"
                     value={quizForm.topic}
                     onChange={e => setQuizForm({ ...quizForm, topic: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                    className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-2.5 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1">Difficulty</label>
+                  <label className="block text-[#6B4636] mb-1 font-bold">Difficulty</label>
                   <select
                     value={quizForm.difficulty}
                     onChange={e => setQuizForm({ ...quizForm, difficulty: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                    className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-2.5 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                   >
                     <option value="EASY">EASY</option>
                     <option value="MEDIUM">MEDIUM</option>
@@ -402,7 +406,7 @@ export const AdminDashboard = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Options (4 choices)</label>
+                <label className="block text-[#6B4636] mb-1 font-bold">Options (4 choices)</label>
                 {quizForm.options.map((opt, i) => (
                   <div key={i} className="flex items-center space-x-2 mb-1.5">
                     <input
@@ -410,7 +414,7 @@ export const AdminDashboard = () => {
                       name="correct_choice"
                       checked={quizForm.correct_index === i}
                       onChange={() => setQuizForm({ ...quizForm, correct_index: i })}
-                      className="accent-emerald-500"
+                      className="accent-[#D66F1F]"
                     />
                     <input
                       type="text"
@@ -422,19 +426,19 @@ export const AdminDashboard = () => {
                         newOpts[i] = e.target.value;
                         setQuizForm({ ...quizForm, options: newOpts });
                       }}
-                      className="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                      className="flex-1 bg-white border-2 border-[#EADBC8] rounded-xl p-2 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                     />
                   </div>
                 ))}
-                <span className="text-[10px] text-slate-500">Radio button selects the correct answer.</span>
+                <span className="text-[10px] text-[#8D6B5A]">Select the radio button next to the correct answer.</span>
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Explanation</label>
+                <label className="block text-[#6B4636] mb-1 font-bold">Explanation</label>
                 <textarea
                   rows={2}
                   value={quizForm.explanation}
                   onChange={e => setQuizForm({ ...quizForm, explanation: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                  className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-2.5 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                   placeholder="Explain why this answer is correct..."
                 />
               </div>
@@ -442,13 +446,13 @@ export const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddQuizModal(false)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl font-bold hover:bg-slate-700 cursor-pointer"
+                  className="px-4 py-2.5 bg-white border border-[#EADBC8] text-[#6B4636] rounded-xl font-bold hover:bg-[#F4E7D2] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-500 text-slate-950 rounded-xl font-extrabold hover:bg-emerald-400 cursor-pointer"
+                  className="px-4 py-2.5 bg-[#D66F1F] text-white rounded-xl font-black hover:bg-[#B85814] cursor-pointer shadow-sm"
                 >
                   Save Question
                 </button>
@@ -460,76 +464,76 @@ export const AdminDashboard = () => {
 
       {/* Add Substance Modal */}
       {showAddSubstanceModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-white">Add Prohibited Substance</h3>
-              <button onClick={() => setShowAddSubstanceModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
-                <X className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 bg-[#29170F]/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FAF7F2] border-2 border-[#EADBC8] rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b-2 border-[#EADBC8] pb-3">
+              <h3 className="text-lg font-black text-[#29170F]">Add Prohibited Substance</h3>
+              <button onClick={() => setShowAddSubstanceModal(false)} className="w-8 h-8 rounded-full bg-white border border-[#EADBC8] text-[#6B4636] font-bold flex items-center justify-center text-sm cursor-pointer">
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleAddSubstanceSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleAddSubstanceSubmit} className="space-y-3.5 text-xs font-semibold text-[#29170F]">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-slate-400 mb-1">Substance Name</label>
+                  <label className="block text-[#6B4636] mb-1 font-bold">Substance Name</label>
                   <input
                     type="text"
                     required
                     value={substanceForm.name}
                     onChange={e => setSubstanceForm({ ...substanceForm, name: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                    className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-2.5 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                     placeholder="e.g. Pseudoephedrine"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 mb-1">WADA Code</label>
+                  <label className="block text-[#6B4636] mb-1 font-bold">WADA Code</label>
                   <input
                     type="text"
                     required
                     value={substanceForm.wada_code}
                     onChange={e => setSubstanceForm({ ...substanceForm, wada_code: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                    className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-2.5 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                     placeholder="e.g. S6"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Category</label>
+                <label className="block text-[#6B4636] mb-1 font-bold">Category</label>
                 <input
                   type="text"
                   required
                   value={substanceForm.category}
                   onChange={e => setSubstanceForm({ ...substanceForm, category: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                  className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-2.5 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                   placeholder="e.g. Stimulants"
                 />
               </div>
               <div>
-                <label className="block text-slate-400 mb-1">Description & Threshold</label>
+                <label className="block text-[#6B4636] mb-1 font-bold">Description & Threshold</label>
                 <textarea
                   rows={2}
                   value={substanceForm.description}
                   onChange={e => setSubstanceForm({ ...substanceForm, description: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-white"
+                  className="w-full bg-white border-2 border-[#EADBC8] rounded-xl p-2.5 text-[#29170F] focus:border-[#D66F1F] focus:outline-none"
                   placeholder="Details of rule prohibition..."
                 />
               </div>
               <div className="flex gap-4">
-                <label className="flex items-center space-x-1 text-slate-300">
+                <label className="flex items-center space-x-1.5 text-[#6B4636] font-bold">
                   <input
                     type="checkbox"
                     checked={substanceForm.is_prohibited_in_competition}
                     onChange={e => setSubstanceForm({ ...substanceForm, is_prohibited_in_competition: e.target.checked })}
-                    className="accent-emerald-500"
+                    className="accent-[#D66F1F]"
                   />
                   <span>Prohibited In-Comp</span>
                 </label>
-                <label className="flex items-center space-x-1 text-slate-300">
+                <label className="flex items-center space-x-1.5 text-[#6B4636] font-bold">
                   <input
                     type="checkbox"
                     checked={substanceForm.is_prohibited_out_of_competition}
                     onChange={e => setSubstanceForm({ ...substanceForm, is_prohibited_out_of_competition: e.target.checked })}
-                    className="accent-emerald-500"
+                    className="accent-[#D66F1F]"
                   />
                   <span>Prohibited Out-of-Comp</span>
                 </label>
@@ -538,13 +542,13 @@ export const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddSubstanceModal(false)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl font-bold hover:bg-slate-700 cursor-pointer"
+                  className="px-4 py-2.5 bg-white border border-[#EADBC8] text-[#6B4636] rounded-xl font-bold hover:bg-[#F4E7D2] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 cursor-pointer"
+                  className="px-4 py-2.5 bg-[#D66F1F] text-white rounded-xl font-black hover:bg-[#B85814] cursor-pointer shadow-sm"
                 >
                   Save Substance
                 </button>
@@ -559,4 +563,3 @@ export const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
-

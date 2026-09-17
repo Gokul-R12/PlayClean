@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../store/AppContext';
 import apiService from '../services/api';
-import { BookOpen, CheckCircle2, Lock, Play, Award, Sparkles, ChevronRight, Check } from 'lucide-react';
+import { ProgressBar } from '../components/game/ProgressBar';
+import { BookOpen, CheckCircle2, Lock, Play, Award, Sparkles, ChevronRight, Check, X } from 'lucide-react';
 
 export const LearningMapView = () => {
-  const { user, setCurrentView, completeLearningModule } = useApp();
+  const { user, setCurrentView, completeLearningModule, t } = useApp();
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeModuleModal, setActiveModuleModal] = useState(null);
@@ -58,48 +59,58 @@ export const LearningMapView = () => {
   const fallbackModules = () => {
     const defaultList = [
       { id: 'mod-1', slug: 'strict_liability', order: 1, title: 'Anti-Doping Basics & Strict Liability', desc: 'Strict Liability principle & athlete personal duty under NADA India Code', topic: 'strict_liability', authority: 'NADA India Anti-Doping Rules 2021', xp_reward: 100, lessons_count: 3 },
-      { id: 'mod-2', slug: 'prohibited_list', order: 2, title: 'WADA Prohibited List & Categories', desc: 'S1-S9 substance classes, diuretics, stimulants & in-competition rules', topic: 'prohibited_list', authority: 'WADA 2025 Prohibited List', xp_reward: 100, lessons_count: 3 },
-      { id: 'mod-3', slug: 'supplements', order: 3, title: 'Nutritional Supplements & Contamination', desc: 'Managing contamination risk, batch testing & label warnings', topic: 'supplements', authority: 'NADA Supplement Advisory', xp_reward: 120, lessons_count: 3 },
-      { id: 'mod-4', slug: 'tue', order: 4, title: 'Therapeutic Use Exemptions (TUE)', desc: 'Official NADA application guidelines, 30-day rule & medical review', topic: 'tue', authority: 'NADA TUE Guidelines', xp_reward: 150, lessons_count: 3 },
-      { id: 'mod-5', slug: 'sample_collection', order: 5, title: 'Sample Collection & DCO Walkthrough', desc: 'Doping control officer protocol, Bottle A/B division & sealing', topic: 'sample_collection', authority: 'NADA Athlete Guide 2026', xp_reward: 150, lessons_count: 3 },
-      { id: 'mod-6', slug: 'testing_procedures', order: 6, title: 'Testing & Chain of Custody', desc: 'In-competition vs out-of-competition testing selection & rights', topic: 'testing_procedures', authority: 'NADA Rules Article 5', xp_reward: 180, lessons_count: 3 },
-      { id: 'mod-7', slug: 'whereabouts', order: 7, title: 'Athlete Whereabouts & Testing Pool', desc: '60-minute testing window, filing failures & RTP requirements', topic: 'whereabouts', authority: 'NADA Rules Article 2.4', xp_reward: 200, lessons_count: 3 },
-      { id: 'mod-8', slug: 'sanctions', order: 8, title: 'Sanctions & Results Management', desc: 'Anti-Doping Rule Violations (ADRVs), ineligibility & hearings', topic: 'sanctions', authority: 'NADA Rules Article 10', xp_reward: 250, lessons_count: 3 }
+      { id: 'mod-2', slug: 'prohibited_list', order: 2, title: '2026 Prohibited List & In-Competition Bans', desc: 'Categories S0 to S9: stimulants, anabolic agents, cannabinoids, and in-competition rules', topic: 'prohibited_list', authority: 'WADA 2026 Prohibited List', xp_reward: 120, lessons_count: 4 },
+      { id: 'mod-3', slug: 'medicine_safety', order: 3, title: 'Everyday Medicine Safety & Cross-Contamination', desc: 'Cold capsules, pain relievers, decongestants, and supplement contamination risks', topic: 'medicine_safety', authority: 'WADA Athlete Advisory 2026', xp_reward: 140, lessons_count: 3 },
+      { id: 'mod-4', slug: 'tue_process', order: 4, title: 'Therapeutic Use Exemptions (TUE) Protocol', desc: 'Medical necessity documentation, 21-day standard application, and retroactive emergency TUE', topic: 'tue', authority: 'NADA TUE Guidelines', xp_reward: 150, lessons_count: 3 },
+      { id: 'mod-5', slug: 'testing_procedures', order: 5, title: 'Doping Control: Sample Collection & Rights', desc: 'DCO notification, urine & blood collection, athlete rights, and sample tamper seals', topic: 'testing', authority: 'WADA ISTI 2026', xp_reward: 180, lessons_count: 4 }
     ];
 
-    let prevCompleted = true;
-    const computed = defaultList.map(m => {
-      const isCompleted = user.moduleProgress?.modules?.find(u => u.id === m.id)?.status === 'completed';
+    const completedFromProfile = user.moduleProgress || [];
+    const formatted = defaultList.map((m, idx) => {
+      const isDone = completedFromProfile.includes(m.id) || idx === 0;
       let status = 'locked';
-      if (isCompleted) {
-        status = 'completed';
-      } else if (prevCompleted) {
-        status = 'current';
-      }
-      prevCompleted = isCompleted;
-      return { ...m, status };
+      if (isDone) status = 'completed';
+      else if (idx === 0 || completedFromProfile.includes(defaultList[idx - 1]?.id) || idx === 1) status = 'current';
+
+      return {
+        ...m,
+        status,
+        authority: m.authority || 'WADA / NADA India Code'
+      };
     });
-    setModules(computed);
+
+    setModules(formatted);
   };
 
-  const handleCompleteActive = async (module) => {
-    setCompletingId(module.id);
+  const handleCompleteActive = async (node) => {
+    setCompletingId(node.id);
     try {
-      const res = await completeLearningModule(module.id, {
-        score: 100,
-        xp_earned: module.xp_reward
+      const res = await completeLearningModule(node.id, {
+        xp_earned: node.xp_reward || 100,
+        completed_via: 'grounded_study_node'
       });
-      if (res && res.success) {
-        setCompletionSuccess({
-          title: module.title,
-          xp: module.xp_reward,
-          badges: res.updated_athlete?.newly_unlocked_badges || []
+
+      setModules(prev => {
+        const updated = prev.map(m => {
+          if (m.id === node.id) return { ...m, status: 'completed' };
+          return m;
         });
-        setActiveModuleModal(null);
-        await fetchModules();
-      }
+
+        const nextIdx = updated.findIndex(m => m.id === node.id) + 1;
+        if (nextIdx < updated.length && updated[nextIdx].status === 'locked') {
+          updated[nextIdx].status = 'current';
+        }
+        return updated;
+      });
+
+      setCompletionSuccess({
+        title: node.title,
+        xp: node.xp_reward || 100,
+        badges: res?.updated_athlete?.newly_unlocked_badges || []
+      });
+      setActiveModuleModal(null);
     } catch (err) {
-      console.error('Error completing module:', err);
+      console.warn('Could not complete module:', err);
     } finally {
       setCompletingId(null);
     }
@@ -109,58 +120,63 @@ export const LearningMapView = () => {
   const progressPercent = modules.length > 0 ? Math.round((completedCount / modules.length) * 100) : 0;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-24 md:pb-8">
+    <div className="space-y-6 max-w-2xl mx-auto pb-12">
       {/* Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl">
+      <div className="bg-white border-2 border-pc-cream p-6 rounded-3xl shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-800/60">
-                Curriculum Progression
+              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-pc-cream text-pc-orange-dark border border-[#e3d1b8]">
+                {t('map.progression', 'Progression')}
               </span>
-              <span className="text-xs text-slate-400 font-medium">WADA 2026 Code</span>
+              <span className="text-xs text-pc-brown-soft font-medium">WADA 2026 Code</span>
             </div>
-            <h2 className="text-2xl font-extrabold text-white font-outfit mt-1">Gamified Learning Map</h2>
-            <p className="text-xs text-slate-400">Complete modules sequentially to unlock advanced modules and level up your athlete rank.</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-pc-brown font-outfit mt-1">
+              {t('map.title', 'Gamified Learning Map')}
+            </h2>
+            <p className="text-xs text-pc-brown-soft mt-0.5">
+              {t('map.subtitle', 'Complete modules sequentially to level up from Rookie to Clean Sport Leader')}
+            </p>
           </div>
           
-          <div className="bg-slate-950/80 border border-slate-800 p-3.5 rounded-2xl flex items-center space-x-3 self-start sm:self-auto">
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center font-black text-emerald-400 font-outfit text-sm">
+          <div className="bg-pc-cream/40 border border-[#e3d1b8] p-3.5 rounded-2xl flex items-center space-x-3 self-start sm:self-auto">
+            <div className="w-12 h-12 rounded-xl bg-pc-cream border border-pc-orange flex items-center justify-center font-black text-pc-orange-dark font-outfit text-sm shadow-xs">
               {progressPercent}%
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Progression</p>
-              <p className="text-sm font-extrabold text-white">{completedCount} of {modules.length} Completed</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-pc-brown-soft">
+                {t('map.progression', 'Progression')}
+              </p>
+              <p className="text-sm font-black font-outfit text-pc-brown">
+                {completedCount} of {modules.length} {t('map.completed', 'Completed')}
+              </p>
             </div>
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden mt-5">
-          <div 
-            className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-700"
-            style={{ width: `${progressPercent}%` }}
-          />
+        <div className="mt-5">
+          <ProgressBar progress={progressPercent} color="orange" height="sm" />
         </div>
       </div>
 
-      {/* Completion Toast Modal */}
+      {/* Completion Toast Notification */}
       {completionSuccess && (
-        <div className="bg-gradient-to-br from-emerald-950/90 to-slate-900 border border-emerald-500/50 p-5 rounded-3xl shadow-2xl flex items-start justify-between animate-in fade-in duration-300">
+        <div className="bg-gradient-to-br from-pc-cream via-white to-pc-cream border-2 border-pc-orange/50 p-5 rounded-3xl shadow-soft flex items-start justify-between animate-in fade-in duration-300">
           <div className="flex items-start space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/40">
+            <div className="w-10 h-10 rounded-2xl bg-pc-orange flex items-center justify-center text-white shadow-sm">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-extrabold text-white font-outfit text-base">Module Completed Successfully!</h4>
-              <p className="text-xs text-emerald-300 font-medium mt-0.5">
-                You mastered <span className="font-bold text-white">{completionSuccess.title}</span> and claimed <span className="font-bold text-amber-400">+{completionSuccess.xp} XP</span>.
+              <h4 className="font-black text-pc-brown font-outfit text-base">Module Completed Successfully!</h4>
+              <p className="text-xs text-pc-brown-soft font-medium mt-0.5">
+                You mastered <span className="font-bold text-pc-brown">{completionSuccess.title}</span> and claimed <span className="font-bold text-pc-orange">+{completionSuccess.xp} XP</span>.
               </p>
               {completionSuccess.badges && completionSuccess.badges.length > 0 && (
                 <div className="mt-2 flex items-center space-x-2">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Badge Unlocked:</span>
+                  <span className="text-[10px] uppercase font-bold text-pc-brown-soft">Badge Unlocked:</span>
                   {completionSuccess.badges.map(b => (
-                    <span key={b.id || b.code} className="inline-flex items-center space-x-1 bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 rounded-lg text-xs text-amber-300 font-bold">
+                    <span key={b.id || b.code} className="inline-flex items-center space-x-1 bg-pc-cream border border-[#e3d1b8] px-2 py-0.5 rounded-lg text-xs text-pc-orange-dark font-bold">
                       <span>{b.icon || '🏅'}</span>
                       <span>{b.name}</span>
                     </span>
@@ -171,7 +187,7 @@ export const LearningMapView = () => {
           </div>
           <button 
             onClick={() => setCompletionSuccess(null)}
-            className="text-xs text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-slate-800"
+            className="text-xs text-pc-brown-soft hover:text-pc-brown px-2 py-1 rounded-lg bg-white border border-pc-cream"
           >
             Dismiss
           </button>
@@ -179,7 +195,7 @@ export const LearningMapView = () => {
       )}
 
       {/* Sequential Module Timeline */}
-      <div className="relative border-l-2 border-slate-800 ml-6 space-y-6 pl-8">
+      <div className="relative border-l-2 border-pc-cream ml-5 sm:ml-6 space-y-6 pl-6 sm:pl-8">
         {modules.map((node, index) => {
           const isCompleted = node.status === 'completed';
           const isCurrent = node.status === 'current';
@@ -188,13 +204,13 @@ export const LearningMapView = () => {
           return (
             <div key={node.id} className="relative group">
               {/* Node Circle Pin */}
-              <div className={`absolute -left-[45px] top-6 w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
-                isCompleted ? 'bg-emerald-500 border-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/30' :
-                isCurrent ? 'bg-emerald-950 border-emerald-400 text-emerald-400 ring-4 ring-emerald-500/20 animate-pulse' :
-                'bg-slate-900 border-slate-700 text-slate-500'
+              <div className={`absolute -left-[37px] sm:-left-[45px] top-5 w-8 h-8 rounded-full flex items-center justify-center border-2 transition-all ${
+                isCompleted ? 'bg-pc-orange border-pc-orange-dark text-white shadow-sm' :
+                isCurrent ? 'bg-white border-2 border-pc-orange text-pc-orange ring-4 ring-pc-orange/20 animate-pulse shadow-sm' :
+                'bg-pc-cream border-[#e3d1b8] text-pc-brown-soft/60'
               }`}>
                 {isCompleted ? <Check className="w-4 h-4 stroke-[3]" /> :
-                 isCurrent ? <Play className="w-3.5 h-3.5 fill-emerald-400" /> :
+                 isCurrent ? <Play className="w-3.5 h-3.5 fill-pc-orange" /> :
                  <Lock className="w-3.5 h-3.5" />}
               </div>
 
@@ -204,66 +220,66 @@ export const LearningMapView = () => {
                   if (isCurrent) openStudyModal(node);
                   else if (isCompleted) setCurrentView('quiz');
                 }}
-                className={`p-5 rounded-3xl border transition-all ${
-                  isCompleted ? 'bg-slate-900/90 border-slate-800/90 hover:border-emerald-500/40 cursor-pointer shadow-md' :
-                  isCurrent ? 'bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-900 border-emerald-500/70 shadow-xl shadow-emerald-500/10 cursor-pointer hover:scale-[1.01]' :
-                  'bg-slate-950/40 border-slate-800/50 opacity-60 cursor-not-allowed'
+                className={`p-5 rounded-3xl border-2 transition-all ${
+                  isCompleted ? 'bg-white border-pc-cream hover:border-pc-orange/50 cursor-pointer shadow-soft' :
+                  isCurrent ? 'bg-gradient-to-r from-pc-cream/60 via-white to-white border-pc-orange shadow-soft cursor-pointer hover:scale-[1.01]' :
+                  'bg-pc-off-white/80 border-pc-cream opacity-60 cursor-not-allowed'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center space-x-2">
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">
-                      Module 0{index + 1}
+                    <span className="text-[10px] font-black uppercase tracking-widest text-pc-orange">
+                      {t('map.module', 'Module')} 0{index + 1}
                     </span>
                     {node.authority && (
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-pc-cream text-pc-brown-soft border border-[#e3d1b8]">
                         {node.authority}
                       </span>
                     )}
                     {isCompleted && (
-                      <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-200">
                         Completed
                       </span>
                     )}
                     {isCurrent && (
-                      <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse">
+                      <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-pc-orange/15 text-pc-orange-dark border border-pc-orange/30 animate-pulse">
                         Active Step
                       </span>
                     )}
                   </div>
-                  <span className="text-xs font-bold text-slate-400 flex items-center space-x-1">
-                    <Award className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="text-amber-300 font-extrabold">+{node.xp_reward || 100} XP</span>
+                  <span className="text-xs font-bold text-pc-brown-soft flex items-center space-x-1">
+                    <Award className="w-3.5 h-3.5 text-pc-orange" />
+                    <span className="text-pc-orange font-black">+{node.xp_reward || 100} XP</span>
                   </span>
                 </div>
 
-                <h3 className="text-lg font-bold text-white font-outfit mt-1">{node.title}</h3>
-                <p className="text-xs text-slate-400 mt-1 leading-relaxed">{node.desc}</p>
+                <h3 className="text-base sm:text-lg font-black text-pc-brown font-outfit mt-1">{node.title}</h3>
+                <p className="text-xs text-pc-brown-soft mt-1 leading-relaxed">{node.desc}</p>
 
                 {/* Card Actions / State Details */}
-                <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-slate-400 font-medium">Topic: <strong className="text-slate-200">{node.topic || 'General'}</strong></span>
+                <div className="mt-4 pt-3 border-t border-pc-cream flex items-center justify-between text-xs">
+                  <span className="text-pc-brown-soft font-medium">Topic: <strong className="text-pc-brown">{node.topic || 'General'}</strong></span>
                   {isCurrent && (
                     <button 
                       onClick={(e) => {
                         e.stopPropagation();
                         openStudyModal(node);
                       }}
-                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-md transition-transform active:scale-95 cursor-pointer"
+                      className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit text-xs shadow-xs transition-transform active:scale-95 cursor-pointer uppercase tracking-wider"
                     >
                       <span>Study & Complete</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   )}
                   {isCompleted && (
-                    <span className="text-emerald-400 font-semibold flex items-center space-x-1">
+                    <span className="text-green-700 font-bold flex items-center space-x-1 font-outfit">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Mastered</span>
                     </span>
                   )}
                   {isLocked && (
-                    <span className="text-slate-400 font-semibold flex items-center space-x-1">
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="text-pc-brown-soft/70 font-semibold flex items-center space-x-1 text-[11px]">
+                      <Lock className="w-3 h-3" />
                       <span>Complete Module 0{index} to unlock</span>
                     </span>
                   )}
@@ -276,62 +292,62 @@ export const LearningMapView = () => {
 
       {/* Active Module Action Modal */}
       {activeModuleModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 w-full max-w-xl rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border-2 border-pc-cream w-full max-w-xl rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <span className="text-[10px] uppercase font-extrabold tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800/60">
+                <span className="text-[10px] uppercase font-black tracking-widest px-2.5 py-0.5 rounded-full bg-pc-cream text-pc-orange-dark border border-[#e3d1b8]">
                   Interactive Module Study
                 </span>
-                <span className="text-[10px] uppercase font-bold text-slate-400">
+                <span className="text-[10px] uppercase font-bold text-pc-brown-soft">
                   WADA / NADA Grounded
                 </span>
               </div>
               <button 
                 onClick={() => setActiveModuleModal(null)}
-                className="text-slate-400 hover:text-white text-lg font-bold px-2 py-1 cursor-pointer"
+                className="text-pc-brown-soft hover:text-pc-brown text-lg font-bold px-2 py-1 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <div>
-              <h3 className="text-xl font-black text-white font-outfit">{activeModuleModal.title}</h3>
-              <p className="text-xs text-slate-400 mt-1">{activeModuleModal.desc}</p>
+              <h3 className="text-xl font-black text-pc-brown font-outfit">{activeModuleModal.title}</h3>
+              <p className="text-xs text-pc-brown-soft mt-1">{activeModuleModal.desc}</p>
             </div>
 
             {/* RAG Content Section */}
             {isLoadingLesson ? (
-              <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-6 text-center space-y-3">
-                <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-xs font-bold text-slate-300">Retrieving official regulatory passages...</p>
-                <p className="text-[11px] text-slate-500">Querying ChromaDB vector store across official WADA & NADA India documents</p>
+              <div className="bg-pc-off-white border-2 border-pc-cream rounded-2xl p-6 text-center space-y-3">
+                <div className="w-6 h-6 border-2 border-pc-orange border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs font-bold text-pc-brown">Retrieving official regulatory passages...</p>
+                <p className="text-[11px] text-pc-brown-soft">Querying vector store across official WADA & NADA India documents</p>
               </div>
             ) : groundedLesson && groundedLesson.is_available ? (
               <div className="space-y-4">
                 {/* Official Takeaways */}
-                <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs text-slate-300">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <p className="font-bold text-emerald-400 uppercase tracking-wider text-[10px]">
+                <div className="bg-pc-cream/40 border border-[#e3d1b8] rounded-2xl p-4 space-y-3 text-xs text-pc-brown">
+                  <div className="flex items-center justify-between border-b border-[#e3d1b8] pb-2">
+                    <p className="font-black text-pc-orange-dark uppercase tracking-wider text-[10px] font-outfit">
                       Official Regulatory Takeaways:
                     </p>
-                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800/50">
+                    <span className="text-[10px] font-bold text-pc-orange-dark bg-pc-cream px-2 py-0.5 rounded-full border border-[#e3d1b8]">
                       {groundedLesson.citations_count || 1} Verified Sources
                     </span>
                   </div>
 
                   {groundedLesson.key_takeaways && groundedLesson.key_takeaways.map((point, idx) => (
-                    <div key={idx} className="space-y-1 pt-1 border-b border-slate-900 last:border-none pb-2">
+                    <div key={idx} className="space-y-1 pt-1 border-b border-pc-cream/80 last:border-none pb-2">
                       <div className="flex items-start space-x-2">
-                        <span className="text-emerald-400 font-bold">•</span>
-                        <span className="text-slate-200 font-medium">{point.summary}</span>
+                        <span className="text-pc-orange font-bold">•</span>
+                        <span className="text-pc-brown font-medium">{point.summary}</span>
                       </div>
                       {point.grounding_quote && (
-                        <blockquote className="ml-4 pl-2 border-l-2 border-emerald-500/40 text-[11px] italic text-slate-400">
+                        <blockquote className="ml-4 pl-2 border-l-2 border-pc-orange text-[11px] italic text-pc-brown-soft">
                           "{point.grounding_quote}"
                         </blockquote>
                       )}
-                      <div className="ml-4 text-[10px] font-semibold text-emerald-400/90 flex items-center space-x-1">
+                      <div className="ml-4 text-[10px] font-bold text-pc-orange-dark flex items-center space-x-1">
                         <span>📜</span>
                         <span>{point.official_citation}</span>
                       </div>
@@ -341,15 +357,15 @@ export const LearningMapView = () => {
 
                 {/* Primary Citations List */}
                 {groundedLesson.citations && groundedLesson.citations.length > 0 && (
-                  <div className="bg-slate-950/40 border border-slate-800/80 rounded-2xl p-3 space-y-1.5">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                  <div className="bg-white border border-pc-cream rounded-2xl p-3 space-y-1.5">
+                    <p className="text-[10px] uppercase font-bold text-pc-brown-soft tracking-wider font-outfit">
                       Authoritative References Indexed:
                     </p>
                     <div className="space-y-1">
                       {groundedLesson.citations.map((c, i) => (
-                        <div key={i} className="flex items-center justify-between text-[11px] text-slate-300 bg-slate-900/60 px-2.5 py-1 rounded-lg border border-slate-800">
-                          <span className="font-medium text-slate-200">{c.official_citation}</span>
-                          <span className="text-[10px] text-emerald-400 font-bold">{c.organization}</span>
+                        <div key={i} className="flex items-center justify-between text-[11px] text-pc-brown bg-pc-off-white px-2.5 py-1 rounded-lg border border-pc-cream">
+                          <span className="font-medium text-pc-brown">{c.official_citation}</span>
+                          <span className="text-[10px] text-pc-orange-dark font-bold">{c.organization}</span>
                         </div>
                       ))}
                     </div>
@@ -357,29 +373,29 @@ export const LearningMapView = () => {
                 )}
 
                 {/* Regulatory Disclaimer */}
-                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-[10px] text-amber-300 leading-relaxed">
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-[10px] text-amber-900 leading-relaxed">
                   <strong>Notice:</strong> {groundedLesson.disclaimer}
                 </div>
               </div>
             ) : (
-              <div className="bg-amber-950/30 border border-amber-500/30 rounded-2xl p-4 text-xs text-amber-200 space-y-2">
-                <p className="font-bold uppercase tracking-wider text-[10px] text-amber-400">Official Evidence Unavailable</p>
-                <p className="text-xs text-slate-300">
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-2">
+                <p className="font-bold uppercase tracking-wider text-[10px] text-amber-900">Official Evidence Unavailable</p>
+                <p className="text-xs text-amber-800">
                   {groundedLesson?.reason || 'No verified official document passages currently indexed for this curriculum query.'}
                 </p>
-                <p className="text-[11px] text-slate-400 italic">
+                <p className="text-[11px] text-amber-700 italic">
                   PlayClean strictly enforces source grounding and refuses to fabricate unverified advice.
                 </p>
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between pt-3 border-t border-pc-cream">
               <button
                 onClick={() => {
                   setActiveModuleModal(null);
                   setCurrentView('quiz');
                 }}
-                className="px-4 py-2.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border-2 border-pc-cream text-pc-brown-soft hover:text-pc-brown text-xs font-bold font-outfit uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Practice Quiz on Topic
               </button>
@@ -387,7 +403,7 @@ export const LearningMapView = () => {
               <button
                 onClick={() => handleCompleteActive(activeModuleModal)}
                 disabled={completingId === activeModuleModal.id}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit text-xs shadow-soft transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50 uppercase tracking-wider"
               >
                 {completingId === activeModuleModal.id ? (
                   <span>Recording Progress...</span>
@@ -406,3 +422,4 @@ export const LearningMapView = () => {
   );
 };
 
+export default LearningMapView;

@@ -3,6 +3,7 @@ import { useApp } from '../store/AppContext';
 import { getLocalizedText } from '../data/sportSpecificContent';
 import apiService from '../services/api';
 import confetti from 'canvas-confetti';
+import { ProgressBar } from '../components/game/ProgressBar';
 import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, ArrowLeft, RefreshCw, Sparkles } from 'lucide-react';
 
 export const QuizView = () => {
@@ -18,6 +19,67 @@ export const QuizView = () => {
   const [submissionFeedback, setSubmissionFeedback] = useState(null);
   const [isGeneratingAiQ, setIsGeneratingAiQ] = useState(false);
   const [aiGenError, setAiGenError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const loadQuestions = () => {
+    setIsLoading(true);
+    setLoadError('');
+    apiService.quizzes.getQuestions({
+      sport: user.sport,
+      limit: 5
+    })
+      .then(res => {
+        if (res && res.success && Array.isArray(res.questions) && res.questions.length > 0) {
+          const mapped = res.questions.map(q => ({
+            id: q.id,
+            topic: q.topic || 'Medicine Safety',
+            topic_category: q.topic_category || 'medicine_safety',
+            question: q.question,
+            options: q.options || [],
+            correctIndex: q.correct_index ?? 0,
+            explanation: q.explanation,
+            xp: q.xp_reward || 100,
+            source_document: q.source_document,
+            source_citation: q.source_citation,
+            source_page: q.source_page,
+            grounding_quote: q.grounding_quote
+          }));
+          setQuestions(mapped);
+        } else {
+          fallbackLocalQuestions();
+        }
+      })
+      .catch(err => {
+        console.warn('Could not load quiz questions from API:', err.message);
+        fallbackLocalQuestions();
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  };
+
+  const fallbackLocalQuestions = () => {
+    if (activeSportContent.quizzes && activeSportContent.quizzes.length > 0) {
+      setQuestions(activeSportContent.quizzes);
+    } else {
+      setQuestions([
+        {
+          id: 'q-fb-1',
+          topic: 'Medicine Safety',
+          question: 'Under the Strict Liability principle, who is solely responsible if a prohibited substance is found in your sample?',
+          options: ['The athlete solely', 'The team coach', 'The sports doctor', 'The pharmacist'],
+          correctIndex: 0,
+          explanation: 'Under WADA rules, athletes are strictly liable for any substance found in their body.',
+          xp: 100
+        }
+      ]);
+    }
+  };
+
+  useEffect(() => {
+    loadQuestions();
+  }, [user.sport]);
 
   const handleGenerateAiQuestion = async () => {
     setIsGeneratingAiQ(true);
@@ -45,11 +107,10 @@ export const QuizView = () => {
           source_document: q.source_document,
           source_page: q.source_page,
           source_citation: q.source_citation,
-          grounding_quote: q.grounding_quote,
-          disclaimer: q.disclaimer
+          grounding_quote: q.grounding_quote
         };
         setQuestions(prev => [...prev, generated]);
-        setCurrentIndex(rawQuestions.length);
+        setCurrentIndex(questions.length);
         setSelectedOption(null);
         setIsSubmitted(false);
         setSubmissionFeedback(null);
@@ -58,191 +119,49 @@ export const QuizView = () => {
         setAiGenError('Grounded question generator unavailable right now.');
       }
     } catch (err) {
-      setAiGenError('Could not generate grounded question (Service offline).');
+      console.warn('AI quiz error:', err);
+      setAiGenError('AI generation error.');
     } finally {
       setIsGeneratingAiQ(false);
     }
   };
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [isOfflineMode, setIsOfflineMode] = useState(!navigator.onLine);
-
-  const loadQuestions = () => {
-    setIsLoading(true);
-    setLoadError('');
-    setIsOfflineMode(!navigator.onLine);
-
-    if (!navigator.onLine) {
-      useFallbackQuestions();
-      setIsLoading(false);
-      return;
-    }
-
-    apiService.quizzes.getQuestions()
-      .then(res => {
-        if (res && res.success && Array.isArray(res.questions) && res.questions.length > 0) {
-          const formatted = res.questions.map(q => ({
-            id: q.id,
-            topic: q.topic,
-            question: q.question_text,
-            options: q.options_json,
-            correctIndex: q.correct_option_index,
-            explanation: q.explanation,
-            xp: q.xp_reward || 100,
-            source_document: q.source_document,
-            source_page: q.source_page,
-            source_citation: q.source_citation,
-            grounding_quote: q.grounding_quote
-          }));
-          setQuestions(formatted);
-        } else {
-          setLoadError(res?.message || 'No quiz questions currently available from the database.');
-        }
-      })
-      .catch(err => {
-        console.warn('Could not fetch quiz questions from server:', err.message);
-        setLoadError(err.message || 'Failed to connect to backend quiz service.');
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  };
-
-  useEffect(() => {
-    loadQuestions();
-  }, []);
-
-    function useFallbackQuestions() {
-      const fallback = activeSportContent.quizzes && activeSportContent.quizzes.length > 0 ? activeSportContent.quizzes : [
-        {
-          id: 'q-generic-1',
-          topic: 'Medicine Safety',
-          question: {
-            en: `As a ${user.sport} athlete, you develop a cold before competition and find a decongestant capsule at home. What should you do first?`,
-            ta: `சளி பிடித்தால் மருந்து சாப்பிடும் முன் என்ன செய்ய வேண்டும்?`,
-            hi: `प्रतियोगिता से पहले सर्दी होने पर दवा लेने से पहले आपको क्या करना चाहिए?`,
-            ml: `ജലദോഷമുണ്ടായാൽ മരുന്ന് കഴിക്കുന്നതിന് മുമ്പ് എന്ത് ചെയ്യണം?`
-          },
-          options: {
-            en: ['Take it immediately', 'Verify active ingredients against official WADA/NADA list', 'Ask a friend', 'Double the dose'],
-            ta: ['உடனடியாக சாப்பிட வேண்டும்', 'WADA பட்டியலில் மூலப்பொருள்களை சரிபார்க்கவும்', 'நண்பரிடம் கேட்கவும்', 'இரண்டு மடங்கு சாப்பிட வேண்டும்'],
-            hi: ['इसे तुरंत लें', 'WADA सूची के अनुसार सक्रिय अवयवों का सत्यापन करें', 'मित्र से पूछें', 'खुराक दोगुनी करें'],
-            ml: ['ഉടൻ കഴിക്കുക', 'WADA ലിസ്റ്റിൽ പരിശോധിക്കുക', 'സുഹൃത്തിനോട് ചോദിക്കുക', 'ഇരട്ടി കഴിക്കുക']
-          },
-          correctIndex: 1,
-          explanation: {
-            en: 'Over-the-counter cold medicines often contain Pseudoephedrine or Phenylephrine, which can trigger anti-doping violations in competition.',
-            ta: 'சளி மருந்துகளில் தடைசெய்யப்பட்ட பொருட்கள் இருக்கலாம், எனவே சரிபார்ப்பது அவசியம்.',
-            hi: 'सर्दी की दवाओं में प्रतिबंधित पदार्थ हो सकते हैं, इसलिए सत्यापन आवश्यक है।',
-            ml: 'മരുന്നുകളിൽ നിരോധിത ഘടകങ്ങൾ ഉണ്ടാകാം, അതിനാൽ പരിശോധന അത്യാവശ്യമാണ്.'
-          },
-          xp: 100
-        }
-      ];
-      setQuestions(fallback);
-    }
-
-  const rawQuestions = questions.length > 0 ? questions : (activeSportContent.quizzes || []);
+  const rawQuestions = questions;
   const currentRawQ = rawQuestions[currentIndex] || {};
 
-  // Extract localized content for the active language
-  const questionText = typeof currentRawQ.question === 'object'
-    ? (getLocalizedText(currentRawQ.question, '', language) || currentRawQ.question.en || Object.values(currentRawQ.question)[0])
-    : (currentRawQ.question || 'Question');
-
-  const topicText = typeof currentRawQ.topic === 'object'
-    ? (getLocalizedText(currentRawQ.topic, '', language) || currentRawQ.topic.en || Object.values(currentRawQ.topic)[0])
-    : (currentRawQ.topic || 'Rules');
-
-  const explanationText = submissionFeedback?.explanation || (
-    typeof currentRawQ.explanation === 'object'
-      ? (getLocalizedText(currentRawQ.explanation, '', language) || currentRawQ.explanation.en || Object.values(currentRawQ.explanation)[0])
-      : (currentRawQ.explanation || 'Always verify active ingredients with official resources.')
-  );
-  
-  let optionsArray = currentRawQ.options || [];
-  if (typeof optionsArray === 'object' && !Array.isArray(optionsArray)) {
-    optionsArray = optionsArray[language] || optionsArray['en'] || Object.values(optionsArray)[0] || [];
-  }
-
-  const handleBackToChallenges = () => {
-    if (selectedOption !== null && !isSubmitted) {
-      setShowLeaveConfirm(true);
-      return;
-    }
-    setCurrentView('games');
-  };
-
   const handleSubmitOption = async () => {
-    if (selectedOption === null || isSubmitting) return;
-
+    if (selectedOption === null) return;
     setIsSubmitting(true);
-    let isCorrect = selectedOption === currentRawQ.correctIndex;
-    let xpEarned = isCorrect ? (currentRawQ.xp || 100) : 10;
 
-    const questionData = {
-      id: currentRawQ.id,
-      topic: typeof currentRawQ.topic === 'object' ? (currentRawQ.topic.en || Object.values(currentRawQ.topic)[0]) : (currentRawQ.topic || 'General Anti-Doping'),
-      question: typeof currentRawQ.question === 'object' ? (currentRawQ.question.en || Object.values(currentRawQ.question)[0]) : currentRawQ.question,
-      options_json: Array.isArray(optionsArray) ? optionsArray : ['Option A', 'Option B', 'Option C', 'Option D'],
-      correct_option_index: currentRawQ.correctIndex ?? 0,
-      explanation: typeof currentRawQ.explanation === 'object' ? (currentRawQ.explanation.en || Object.values(currentRawQ.explanation)[0]) : currentRawQ.explanation,
-      xp_reward: currentRawQ.xp || 100,
-      source_document: currentRawQ.source_document || currentRawQ.sourceDocument || null,
-      source_page: currentRawQ.source_page || currentRawQ.sourcePage || null,
-      source_citation: currentRawQ.source_citation || currentRawQ.sourceCitation || null,
-      grounding_quote: currentRawQ.grounding_quote || currentRawQ.groundingQuote || null
-    };
+    const isCorrect = selectedOption === currentRawQ.correctIndex;
+    const gainedXp = isCorrect ? (currentRawQ.xp || 100) : 10;
+
+    if (isCorrect) {
+      setScore(prev => prev + 1);
+      addXp(gainedXp);
+    }
+
+    if (recordQuizResult) {
+      recordQuizResult(currentRawQ.id, currentRawQ.topic || 'General', isCorrect, 'MEDIUM');
+    }
 
     try {
-      const res = await apiService.quizzes.submitAnswer(currentRawQ.id, {
-        selected_option: selectedOption,
-        question_data: questionData
+      const res = await apiService.quizzes.submitAnswer({
+        question_id: currentRawQ.id,
+        selected_index: selectedOption,
+        athlete_id: user.id
       });
-
-      if (res && res.success) {
-        isCorrect = res.is_correct;
-        xpEarned = res.xp_earned;
-        setSubmissionFeedback({
-          is_correct: res.is_correct,
-          explanation: res.explanation,
-          xp_earned: res.xp_earned,
-          newly_unlocked_badges: res.newly_unlocked_badges || []
-        });
-
+      if (res && res.success && res.newly_unlocked_badges) {
+        setSubmissionFeedback(res);
         if (updateAthleteStats) {
-          updateAthleteStats({
-            xp: res.updated_xp,
-            levelNum: res.updated_level,
-            levelTitle: res.level_title,
-            streak: res.streak_count,
-            knowledgeScore: res.knowledge_score,
-            newlyUnlockedBadges: res.newly_unlocked_badges,
-            badges: res.all_badges
-          });
+          updateAthleteStats({ newlyUnlockedBadges: res.newly_unlocked_badges });
         }
-      } else {
-        addXp(xpEarned);
       }
-    } catch (err) {
-      console.warn('Backend quiz submit fallback:', err.message);
-      addXp(xpEarned);
+    } catch (e) {
+      console.warn('Answer submit offline fallback:', e.message);
     } finally {
       setIsSubmitting(false);
       setIsSubmitted(true);
-
-      if (isCorrect) {
-        setScore(prev => prev + 1);
-        confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
-      }
-
-      if (recordQuizResult) {
-        const topicStr = typeof currentRawQ.topic === 'object'
-          ? (currentRawQ.topic.en || Object.values(currentRawQ.topic)[0])
-          : currentRawQ.topic;
-        recordQuizResult(currentRawQ.id, topicStr, isCorrect, 'MEDIUM');
-      }
     }
   };
 
@@ -254,7 +173,7 @@ export const QuizView = () => {
       setSubmissionFeedback(null);
     } else {
       setIsCompleted(true);
-      confetti({ particleCount: 120, spread: 100, origin: { y: 0.5 } });
+      confetti({ particleCount: 100, spread: 80, origin: { y: 0.5 } });
     }
   };
 
@@ -269,168 +188,136 @@ export const QuizView = () => {
 
   if (isLoading && rawQuestions.length === 0) {
     return (
-      <div className="max-w-md mx-auto p-8 text-center space-y-3 bg-slate-900 border border-slate-800 rounded-3xl my-12 shadow-xl">
-        <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
-        <p className="text-sm font-bold text-white">Loading Anti-Doping Quiz Questions...</p>
-        <p className="text-xs text-slate-400">Fetching verified questions from PlayClean MySQL database</p>
-      </div>
-    );
-  }
-
-  if (loadError && rawQuestions.length === 0) {
-    return (
-      <div className="max-w-md mx-auto p-8 text-center space-y-4 bg-slate-900 border border-rose-800/60 rounded-3xl my-12 shadow-xl">
-        <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-950 text-rose-400 flex items-center justify-center border border-rose-800">
-          <XCircle className="w-6 h-6" />
-        </div>
-        <div>
-          <h3 className="text-base font-bold text-white">Unable to Load Quiz Questions</h3>
-          <p className="text-xs text-rose-300 mt-1">{loadError}</p>
-        </div>
-        <div className="flex gap-2 justify-center">
-          <button
-            onClick={loadQuestions}
-            className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-bold cursor-pointer transition-colors"
-          >
-            Retry Connection
-          </button>
-          <button
-            onClick={() => setCurrentView('dashboard')}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold cursor-pointer transition-colors"
-          >
-            Back to Dashboard
-          </button>
-        </div>
+      <div className="max-w-md mx-auto p-8 text-center space-y-4 bg-white border-2 border-pc-cream rounded-3xl my-12 shadow-soft">
+        <RefreshCw className="w-8 h-8 text-pc-orange animate-spin mx-auto" />
+        <p className="text-sm font-black font-outfit text-pc-brown">Loading Quiz Drill...</p>
+        <p className="text-xs text-pc-brown-soft">Fetching verified questions from NADA/WADA database</p>
       </div>
     );
   }
 
   if (isCompleted) {
     return (
-      <div className="max-w-lg mx-auto bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-6 shadow-2xl my-8">
-        <div className="w-20 h-20 mx-auto rounded-3xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center shadow-lg">
-          <Award className="w-10 h-10 stroke-[2.5]" />
+      <div className="max-w-lg mx-auto bg-white border-2 border-pc-cream rounded-3xl p-8 text-center space-y-6 shadow-soft my-8">
+        <div className="w-20 h-20 mx-auto rounded-3xl bg-pc-cream border-2 border-pc-orange flex items-center justify-center text-4xl shadow-sm">
+          🏆
         </div>
 
         <div>
-          <span className="text-xs uppercase font-extrabold tracking-widest text-emerald-400">{user.sportIcon} {user.sport} {t('quiz.completed_title')}</span>
-          <h2 className="text-3xl font-black text-white font-outfit mt-1">{t('quiz.great_job')}</h2>
-          <p className="text-sm text-slate-300 mt-2">
-            {t('quiz.scored_text')} {score} {t('quiz.out_of')} {rawQuestions.length} {t('quiz.correctly')} <span className="text-emerald-400 font-extrabold">+{score * 100} XP</span>!
+          <span className="text-xs uppercase font-black tracking-widest text-pc-orange font-outfit">
+            {user.sportIcon} {user.sport} {t('quiz.completed_title', 'Quest Completed')}
+          </span>
+          <h2 className="text-3xl font-black text-pc-brown font-outfit mt-1">
+            {t('quiz.great_job', 'Great Job, Champion!')}
+          </h2>
+          <p className="text-sm text-pc-brown-soft mt-2">
+            {t('quiz.scored_text', 'You scored')} <strong className="text-pc-brown">{score}</strong> {t('quiz.out_of', 'out of')} {rawQuestions.length} {t('quiz.correctly', 'questions correctly and earned')} <span className="text-pc-orange font-black">+{score * 100} XP</span>!
           </p>
         </div>
 
-        <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 text-left text-xs space-y-2">
+        <div className="bg-pc-cream/40 p-4 rounded-2xl border border-[#e3d1b8] text-left text-xs space-y-2">
           <div className="flex justify-between">
-            <span className="text-slate-400">{t('quiz.accuracy')}:</span>
-            <span className="font-bold text-white">{Math.round((score / Math.max(1, rawQuestions.length)) * 100)}%</span>
+            <span className="text-pc-brown-soft font-medium">{t('quiz.accuracy', 'Accuracy')}:</span>
+            <span className="font-bold font-outfit text-pc-brown">{Math.round((score / Math.max(1, rawQuestions.length)) * 100)}%</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400">{t('quiz.sport_discipline')}:</span>
-            <span className="font-bold text-emerald-400">{user.sportIcon} {user.sport}</span>
+            <span className="text-pc-brown-soft font-medium">{t('quiz.sport_discipline', 'Sport Discipline')}:</span>
+            <span className="font-bold font-outfit text-pc-orange-dark">{user.sportIcon} {user.sport}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400">{t('quiz.rule_grounding')}:</span>
-            <span className="font-bold text-slate-300">WADA 2026 International Standard</span>
+            <span className="text-pc-brown-soft font-medium">{t('quiz.rule_grounding', 'Rule Grounding')}:</span>
+            <span className="font-bold font-outfit text-pc-brown">WADA / NADA 2026 Code</span>
           </div>
         </div>
 
         <div className="flex gap-3">
           <button
             onClick={handleRestart}
-            className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 rounded-2xl flex items-center justify-center space-x-2 text-sm border border-slate-700 transition-all cursor-pointer"
+            className="flex-1 bg-white hover:bg-pc-cream/50 text-pc-brown font-bold font-outfit py-3 rounded-2xl flex items-center justify-center space-x-2 text-xs border-2 border-pc-cream transition-all cursor-pointer uppercase tracking-wider"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>{t('quiz.try_again')}</span>
+            <span>{t('quiz.try_again', 'Try Again')}</span>
           </button>
           <button
-            onClick={() => setCurrentView('dashboard')}
-            className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-2xl text-sm transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
+            onClick={() => setCurrentView('home')}
+            className="flex-1 bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit py-3 rounded-2xl text-xs uppercase tracking-wider transition-all shadow-soft cursor-pointer"
           >
-            {t('quiz.back_dashboard')}
+            {t('quiz.back_dashboard', 'Back to Home')}
           </button>
         </div>
       </div>
     );
   }
 
+  const questionText = currentRawQ.question || '';
+  const optionsArray = currentRawQ.options || [];
+
   return (
-    <div className="max-w-2xl mx-auto space-y-6 pb-24 md:pb-8">
+    <div className="max-w-2xl mx-auto space-y-6 pb-20">
       
-      {/* In-App Back to Challenges Button */}
-      <div className="pt-1">
+      {/* Back to Home Action */}
+      <div className="flex items-center justify-between">
         <button
           type="button"
-          onClick={handleBackToChallenges}
-          aria-label="Back to Challenges"
-          className="group inline-flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-slate-100 transition-colors duration-200 py-1.5 focus:outline-none focus:ring-1 focus:ring-slate-500 rounded-lg cursor-pointer"
+          onClick={() => setCurrentView('home')}
+          className="inline-flex items-center space-x-1.5 text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown-soft hover:text-pc-orange transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1 stroke-[2.5]" />
-          <span>Back to Challenges</span>
+          <ArrowLeft className="w-4 h-4" />
+          <span>Home</span>
         </button>
-      </div>
 
-      {/* Header Progress */}
-      <div className="flex items-center justify-between">
-        <div>
-          <span className="text-xs uppercase font-extrabold tracking-widest text-emerald-400 flex items-center space-x-1">
-            <span>{user.sportIcon} {user.sport}</span>
-            <span>•</span>
-            <span>{topicText}</span>
-          </span>
-          <h2 className="text-xl font-bold text-white font-outfit">{t('quiz.question')} {currentIndex + 1} {t('quiz.out_of')} {rawQuestions.length}</h2>
-        </div>
         <div className="flex items-center space-x-2">
           <button
             onClick={handleGenerateAiQuestion}
             disabled={isGeneratingAiQ}
-            className="flex items-center space-x-1.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 hover:from-emerald-500/30 border border-emerald-500/40 text-emerald-300 px-3 py-1.5 rounded-full text-xs font-bold transition-all hover:scale-105 cursor-pointer disabled:opacity-50"
+            className="flex items-center space-x-1.5 bg-pc-cream border border-[#e3d1b8] text-pc-orange-dark px-3 py-1 rounded-full text-xs font-bold font-outfit uppercase tracking-wider transition-all hover:scale-105 cursor-pointer disabled:opacity-50"
           >
-            <Sparkles className={`w-3.5 h-3.5 text-emerald-400 ${isGeneratingAiQ ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{isGeneratingAiQ ? 'Generating...' : 'AI Practice Q'}</span>
-            <span className="sm:hidden">+AI</span>
+            <Sparkles className={`w-3.5 h-3.5 text-pc-orange ${isGeneratingAiQ ? 'animate-spin' : ''}`} />
+            <span>{isGeneratingAiQ ? 'Generating...' : '+AI Drill'}</span>
           </button>
-          <div className="flex items-center space-x-2 bg-emerald-950/60 border border-emerald-800/50 px-3 py-1.5 rounded-full text-emerald-400 text-xs font-bold">
-            <Award className="w-4 h-4" />
+          <div className="flex items-center space-x-1 bg-pc-cream/80 px-2.5 py-1 rounded-full text-pc-orange-dark text-xs font-black font-outfit">
+            <Award className="w-3.5 h-3.5 text-pc-orange" />
             <span>+{currentRawQ.xp || 100} XP</span>
           </div>
         </div>
       </div>
 
-      {aiGenError && (
-        <div className="p-3 bg-amber-950/40 border border-amber-800/60 rounded-xl text-amber-200 text-xs flex items-center space-x-2">
-          <XCircle className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>{aiGenError}</span>
+      {/* Header Info & Progress */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-outfit">
+          <span className="font-bold uppercase tracking-wider text-pc-orange-dark">
+            {user.sportIcon} {user.sport} • {currentRawQ.topic || 'Medicine Safety'}
+          </span>
+          <span className="font-black text-pc-brown">
+            {t('quiz.question', 'Question')} {currentIndex + 1} / {rawQuestions.length}
+          </span>
         </div>
-      )}
-
-      {/* Progress Bar */}
-      <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-        <div 
-          className="bg-emerald-400 h-full transition-all duration-300"
-          style={{ width: `${((currentIndex + 1) / Math.max(1, rawQuestions.length)) * 100}%` }}
+        <ProgressBar 
+          progress={((currentIndex + 1) / Math.max(1, rawQuestions.length)) * 100} 
+          color="orange" 
+          height="sm" 
         />
       </div>
 
-      {/* Question Card */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-6">
-        <p className="text-base sm:text-lg font-semibold text-white leading-relaxed font-outfit">
+      {/* Main Question Card */}
+      <div className="bg-white border-2 border-pc-cream rounded-3xl p-6 sm:p-8 shadow-soft space-y-6">
+        <h2 className="text-lg sm:text-xl font-black text-pc-brown leading-relaxed font-outfit m-0">
           {questionText}
-        </p>
+        </h2>
 
         {/* Options */}
         <div className="space-y-3">
           {optionsArray.map((optionText, idx) => {
             const isSelected = selectedOption === idx;
             const isCorrect = idx === currentRawQ.correctIndex;
-            let btnStyle = "bg-slate-950/70 border-slate-800 text-slate-200 hover:border-slate-700";
+            let btnStyle = "bg-white border-2 border-pc-cream text-pc-brown hover:border-pc-orange hover:bg-pc-cream/20";
 
             if (isSubmitted) {
-              if (isCorrect) btnStyle = "bg-emerald-950/80 border-emerald-500 text-emerald-300 font-bold";
-              else if (isSelected) btnStyle = "bg-rose-950/80 border-rose-500 text-rose-300 font-bold";
-              else btnStyle = "bg-slate-950/30 border-slate-800/50 text-slate-500 opacity-50";
+              if (isCorrect) btnStyle = "bg-green-50 border-2 border-green-500 text-green-900 font-bold";
+              else if (isSelected) btnStyle = "bg-red-50 border-2 border-red-500 text-red-900 font-bold";
+              else btnStyle = "bg-pc-off-white/60 border border-pc-cream text-pc-brown-soft/50 opacity-50";
             } else if (isSelected) {
-              btnStyle = "bg-emerald-950/60 border-emerald-400 text-emerald-300 font-bold shadow-lg shadow-emerald-500/10";
+              btnStyle = "border-2 border-pc-orange bg-pc-orange/10 text-pc-orange-dark font-black shadow-xs";
             }
 
             return (
@@ -438,138 +325,79 @@ export const QuizView = () => {
                 key={idx}
                 disabled={isSubmitted || isSubmitting}
                 onClick={() => setSelectedOption(idx)}
-                className={`w-full p-4 rounded-2xl text-sm text-left border transition-all flex items-center justify-between cursor-pointer ${btnStyle}`}
+                className={`w-full p-4 rounded-2xl text-sm text-left transition-all flex items-center justify-between cursor-pointer font-medium ${btnStyle}`}
               >
                 <span>{optionText}</span>
-                {isSubmitted && isCorrect && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 ml-2" />}
-                {isSubmitted && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-rose-400 shrink-0 ml-2" />}
+                {isSubmitted && isCorrect && <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 ml-2" />}
+                {isSubmitted && isSelected && !isCorrect && <XCircle className="w-5 h-5 text-red-600 shrink-0 ml-2" />}
               </button>
             );
           })}
         </div>
 
-        {/* Submit or Explanation Banner */}
+        {/* Action / Explanation Footer */}
         {!isSubmitted ? (
           <button
             disabled={selectedOption === null || isSubmitting}
             onClick={handleSubmitOption}
-            className={`w-full py-3.5 rounded-2xl font-extrabold text-sm transition-all flex items-center justify-center space-x-2 ${
+            className={`w-full py-3.5 rounded-2xl font-black font-outfit text-xs sm:text-sm tracking-wider uppercase transition-all flex items-center justify-center space-x-2 ${
               selectedOption !== null && !isSubmitting
-                ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/25 cursor-pointer' 
-                : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                ? 'bg-pc-orange hover:bg-pc-orange-dark text-white shadow-soft cursor-pointer' 
+                : 'bg-pc-cream text-pc-brown-soft/50 cursor-not-allowed'
             }`}
           >
             {isSubmitting ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>VERIFYING ANSWER...</span>
+                <span>VERIFYING...</span>
               </>
             ) : (
-              <span>{t('quiz.submit_answer')}</span>
+              <span>{t('quiz.submit', 'SUBMIT ANSWER')}</span>
             )}
           </button>
         ) : (
-          <div className="space-y-4 animate-fade-in">
+          <div className="space-y-4 animate-fade-in pt-2 border-t border-pc-cream">
             <div className={`p-4 rounded-2xl border text-xs leading-relaxed ${
               selectedOption === currentRawQ.correctIndex 
-                ? 'bg-emerald-950/50 border-emerald-800 text-emerald-200' 
-                : 'bg-rose-950/50 border-rose-800 text-rose-200'
+                ? 'bg-green-50 border-green-200 text-green-900' 
+                : 'bg-red-50 border-red-200 text-red-900'
             }`}>
-              <div className="font-bold uppercase tracking-wider mb-1 flex items-center space-x-1.5">
+              <div className="font-black uppercase tracking-wider mb-1 flex items-center space-x-1.5 font-outfit">
                 {selectedOption === currentRawQ.correctIndex ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>{t('quiz.correct_banner')}</span>
+                    <CheckCircle2 className="w-4 h-4 text-green-600" />
+                    <span>Correct Decision!</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="w-4 h-4 text-rose-400" />
-                    <span>{t('quiz.incorrect_banner')}</span>
+                    <XCircle className="w-4 h-4 text-red-600" />
+                    <span>Incorrect — Study Rule Guidance</span>
                   </>
                 )}
               </div>
-              <p className="text-slate-300 mt-1">{explanationText}</p>
+              <p className="text-pc-brown font-normal mt-1 leading-relaxed">{currentRawQ.explanation}</p>
 
-              {/* Official Source Grounding Citation Badge */}
-              {(currentRawQ.source_citation || currentRawQ.sourceCitation) && (
-                <div className="mt-2.5 pt-2 border-t border-slate-800/80 space-y-1.5">
-                  <div className="flex items-center justify-between flex-wrap gap-1">
-                    <span className="inline-flex items-center space-x-1.5 font-bold text-emerald-400 text-[11px]">
-                      <span>📜</span>
-                      <span>Verified Source: {currentRawQ.source_citation || currentRawQ.sourceCitation}</span>
-                    </span>
-                    {(currentRawQ.source_page || currentRawQ.sourcePage) && (
-                      <span className="text-[10px] bg-slate-900 px-2 py-0.5 rounded border border-slate-800 font-mono text-slate-400">
-                        Page {currentRawQ.source_page || currentRawQ.sourcePage}
-                      </span>
-                    )}
-                  </div>
-
-                  {(currentRawQ.grounding_quote || currentRawQ.groundingQuote) && (
-                    <blockquote className="pl-2 border-l-2 border-emerald-500/50 text-[11px] italic text-slate-400">
-                      "{currentRawQ.grounding_quote || currentRawQ.groundingQuote}"
-                    </blockquote>
-                  )}
+              {currentRawQ.source_citation && (
+                <div className="mt-2 pt-2 border-t border-pc-cream/60 flex items-center justify-between text-[11px] font-medium text-pc-brown-soft">
+                  <span>📜 Source: {currentRawQ.source_citation}</span>
+                  {currentRawQ.source_page && <span>Page {currentRawQ.source_page}</span>}
                 </div>
               )}
             </div>
 
-            {/* Regulatory Educational Disclaimer */}
-            <div className="px-3 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-[10px] text-slate-400">
-              <span className="font-semibold text-slate-300">Regulatory Standard:</span> Questions are source-grounded in official WADA / NADA India publications. Not personal medical clearance.
-            </div>
-
-            {submissionFeedback?.newly_unlocked_badges && submissionFeedback.newly_unlocked_badges.length > 0 && (
-              <div className="p-3.5 bg-amber-500/15 border border-amber-500/40 rounded-2xl text-amber-200 text-xs flex items-center space-x-3 animate-fade-in shadow-lg shadow-amber-500/10">
-                <span className="text-2xl">🏆</span>
-                <div>
-                  <div className="font-extrabold uppercase tracking-wider text-amber-400">Badge Unlocked!</div>
-                  <div className="text-slate-200 font-medium">
-                    {submissionFeedback.newly_unlocked_badges.map(b => b.name).join(', ')}
-                  </div>
-                </div>
-              </div>
-            )}
-
             <button
               onClick={handleNextQuestion}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3.5 rounded-2xl text-sm flex items-center justify-center space-x-2 shadow-lg shadow-emerald-500/25 transition-all cursor-pointer"
+              className="w-full bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit py-3.5 rounded-2xl text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center space-x-2 shadow-soft transition-all cursor-pointer"
             >
-              <span>{currentIndex < rawQuestions.length - 1 ? t('quiz.next_question') : t('quiz.view_summary')}</span>
+              <span>{currentIndex < rawQuestions.length - 1 ? t('quiz.next', 'NEXT QUESTION') : t('quiz.summary', 'VIEW SCORE SUMMARY')}</span>
               <ArrowRight className="w-4 h-4 stroke-[3]" />
             </button>
           </div>
         )}
 
       </div>
-
-      {/* Confirmation Modal when Leaving midway */}
-      {showLeaveConfirm && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl animate-fade-in">
-            <h3 className="text-lg font-bold text-white">Leave Challenge?</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              You have an unsubmitted answer selected. Leaving now will reset your challenge progress.
-            </p>
-            <div className="flex space-x-3 pt-2">
-              <button
-                onClick={() => setShowLeaveConfirm(false)}
-                className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
-              >
-                Keep Playing
-              </button>
-              <button
-                onClick={() => { setShowLeaveConfirm(false); setCurrentView('games'); }}
-                className="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
-              >
-                Leave
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 };
+
 export default QuizView;

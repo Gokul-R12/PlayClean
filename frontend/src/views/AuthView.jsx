@@ -1,76 +1,73 @@
 import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
-import { Shield, User, Mail, Lock, ChevronRight, AlertCircle, RefreshCw } from 'lucide-react';
+import { User, Mail, Lock, RefreshCw, ArrowLeft } from 'lucide-react';
 import apiService from '../services/api';
 
-export const AuthView = () => {
-  const { loginUser, changeLanguage, setCurrentView } = useApp();
-  const [authMode, setAuthMode] = useState('login'); // default to login for fast access
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+import { Container } from '../components/ui/Container';
+import { Card, CardContent } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Toast } from '../components/ui/Toast';
+import { LanguageSelector } from '../components/ui/LanguageSelector';
+import { AnimatePresence, motion } from 'framer-motion';
 
-  // Registration & Login Form State (pre-populated with working defaults)
+export const AuthView = ({ mode }) => {
+  const { loginUser, setCurrentView, currentView, t } = useApp();
+  
+  // Use mode prop or currentView
+  const isRegister = (mode || currentView) === 'register';
+  
+  const [isLoading, setIsLoading] = useState(false);
+  const [toast, setToast] = useState({ visible: false, message: '', type: 'error' });
+
+  // Pure identity form data (NO sport, NO knowledge level, NO language)
   const [formData, setFormData] = useState({
-    full_name: 'Aarav Kumar',
-    email: 'aarav@playclean.org',
-    password: 'password123',
-    role: 'athlete',
-    age: '21',
-    gender: 'Male',
-    weight_kg: '72',
-    height_cm: '178',
-    sport: 'Football',
-    athlete_level: 'State',
-    country: 'India',
-    preferred_language: 'en'
+    full_name: '',
+    email: '',
+    password: '',
+    confirm_password: ''
   });
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (errorMsg) setErrorMsg('');
+    if (toast.visible) setToast({ ...toast, visible: false });
+  };
+
+  const switchMode = (newMode) => {
+    setCurrentView(newMode);
+    setToast({ visible: false, message: '', type: 'error' });
   };
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-    setErrorMsg('');
+    
+    if (formData.password.length < 6) {
+      setToast({ visible: true, message: 'Password must be at least 6 characters long', type: 'error' });
+      return;
+    }
+
+    if (formData.password !== formData.confirm_password) {
+      setToast({ visible: true, message: 'Passwords do not match', type: 'error' });
+      return;
+    }
+
+    setToast({ visible: false, message: '', type: 'error' });
     setIsLoading(true);
 
     try {
-      const sportMap = {
-        'Athletics': 'sp-1',
-        'Weightlifting': 'sp-2',
-        'Football': 'sp-3',
-        'Cricket': 'sp-4',
-        'Swimming': 'sp-5',
-        'Boxing': 'sp-6',
-        'Wrestling': 'sp-7',
-        'Cycling': 'sp-8',
-        'Badminton': 'sp-9',
-        'Basketball': 'sp-10'
-      };
-
       const res = await apiService.auth.register({
         full_name: formData.full_name,
         email: formData.email,
         password: formData.password,
-        role: formData.role || 'athlete',
-        age: parseInt(formData.age || '21'),
-        sport_id: sportMap[formData.sport] || 'sp-1',
-        athlete_level: formData.athlete_level || 'State',
-        country: formData.country || 'India',
-        preferred_language: formData.preferred_language || 'en'
+        role: 'athlete'
       });
 
       if (res.success) {
         loginUser(res);
-        if (formData.preferred_language) {
-          changeLanguage(formData.preferred_language);
-        }
       } else {
-        setErrorMsg(res.message || 'Registration failed');
+        setToast({ visible: true, message: res.message || 'Registration failed', type: 'error' });
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Registration failed. Please check inputs and try again.');
+      setToast({ visible: true, message: err.message || 'Registration failed. Please check your inputs.', type: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -78,7 +75,7 @@ export const AuthView = () => {
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    setErrorMsg('');
+    setToast({ visible: false, message: '', type: 'error' });
     setIsLoading(true);
 
     try {
@@ -90,357 +87,211 @@ export const AuthView = () => {
       if (res.success) {
         loginUser(res);
       } else {
-        setErrorMsg(res.message || 'Invalid email or password');
+        setToast({ visible: true, message: res.message || 'Invalid email or password', type: 'error' });
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Login failed. Please verify your email and password.');
+      setToast({ visible: true, message: err.message || 'Login failed. Please verify your credentials.', type: 'error' });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const sportsList = ['Football', 'Athletics', 'Weightlifting', 'Cricket', 'Swimming', 'Boxing', 'Wrestling', 'Cycling', 'Badminton', 'Basketball'];
-  const levelsList = ['School', 'District', 'State', 'National', 'International'];
+  const InputField = ({ icon: Icon, type, name, placeholder, value, onChange, required = true }) => (
+    <div className="relative">
+      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+        <Icon className="h-4 w-4 text-pc-brown-soft" />
+      </div>
+      <input
+        type={type}
+        name={name}
+        required={required}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        className="block w-full pl-10 pr-3.5 py-3 border-2 border-pc-cream rounded-xl bg-white text-pc-brown text-sm placeholder-gray-400 focus:outline-none focus:border-pc-orange transition-colors"
+      />
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 selection:bg-emerald-500 selection:text-white">
-      
-      {/* Background Decorative Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="max-w-2xl w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10 space-y-6">
-        
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-500/30">
-            <Shield className="w-8 h-8 text-slate-950 font-black" />
-          </div>
-          <h1 className="text-3xl font-black text-white tracking-tight font-outfit">
-            Play<span className="text-emerald-400">Clean</span>
-          </h1>
-          <p className="text-xs text-slate-400">
-            AI-Powered Personalized Anti-Doping Awareness Platform
-          </p>
-        </div>
-
-        {/* Auth Mode Tabs */}
-        <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
-          <button
-            type="button"
-            onClick={() => { setAuthMode('register'); setErrorMsg(''); }}
-            className={`py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-              authMode === 'register' ? 'bg-emerald-500 text-slate-950 shadow-lg font-black' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Create Athlete Profile
-          </button>
-          <button
-            type="button"
-            onClick={() => { setAuthMode('login'); setErrorMsg(''); }}
-            className={`py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${
-              authMode === 'login' ? 'bg-emerald-500 text-slate-950 shadow-lg font-black' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Sign In
-          </button>
-        </div>
-
-        {/* Error Alert Banner */}
-        {errorMsg && (
-          <div className="bg-rose-950/80 border border-rose-800 text-rose-300 px-4 py-3 rounded-2xl text-xs flex items-center space-x-2 animate-fade-in">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            <span className="font-semibold">{errorMsg}</span>
-          </div>
-        )}
-
-        {/* Registration Form */}
-        {authMode === 'register' ? (
-          <form onSubmit={handleRegisterSubmit} className="space-y-4 text-xs">
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">Full Name</label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                  <input
-                    type="text"
-                    name="full_name"
-                    required
-                    value={formData.full_name}
-                    onChange={handleChange}
-                    placeholder="e.g. Aarav Kumar"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="aarav@playclean.org"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">Password</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                  <input
-                    type="password"
-                    name="password"
-                    required
-                    minLength={6}
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="••••••••"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-white focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-emerald-400 uppercase tracking-wider mb-1">Select Sport Discipline</label>
-                <select
-                  name="sport"
-                  value={formData.sport}
-                  onChange={handleChange}
-                  className="w-full bg-slate-950 border border-emerald-500/60 text-emerald-400 font-extrabold rounded-xl px-3 py-2.5 outline-none cursor-pointer"
-                >
-                  {sportsList.map(s => (
-                    <option key={s} value={s} className="bg-slate-900 text-white">{s}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Athlete Physical Metrics */}
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 block">
-                Physical & Athlete Metrics
-              </span>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-400 mb-1">Age (Years)</label>
-                  <input
-                    type="number"
-                    name="age"
-                    value={formData.age}
-                    onChange={handleChange}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-center font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-400 mb-1">Gender</label>
-                  <select
-                    name="gender"
-                    value={formData.gender}
-                    onChange={handleChange}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-white text-center font-bold"
-                  >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-400 mb-1">Body Weight (kg)</label>
-                  <input
-                    type="number"
-                    name="weight_kg"
-                    value={formData.weight_kg}
-                    onChange={handleChange}
-                    className="w-full bg-slate-900 border border-emerald-500/50 rounded-xl px-3 py-2 text-emerald-400 text-center font-black"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-400 mb-1">Height (cm)</label>
-                  <input
-                    type="number"
-                    name="height_cm"
-                    value={formData.height_cm}
-                    onChange={handleChange}
-                    className="w-full bg-slate-900 border border-emerald-500/50 rounded-xl px-3 py-2 text-emerald-400 text-center font-black"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Level, Language & Role */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">Competitive Level</label>
-                <select
-                  name="athlete_level"
-                  value={formData.athlete_level}
-                  onChange={handleChange}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white"
-                >
-                  {levelsList.map(lvl => (
-                    <option key={lvl} value={lvl} className="bg-slate-900">{lvl}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">Language</label>
-                <select
-                  name="preferred_language"
-                  value={formData.preferred_language}
-                  onChange={handleChange}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white"
-                >
-                  <option value="en">English</option>
-                  <option value="ta">தமிழ் (Tamil)</option>
-                  <option value="hi">हिन्दी (Hindi)</option>
-                  <option value="ml">മലയാളം (Malayalam)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">User Role</label>
-                <select
-                  name="role"
-                  value={formData.role}
-                  onChange={handleChange}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white font-bold"
-                >
-                  <option value="athlete">Athlete</option>
-                  <option value="coach">Coach / Academy</option>
-                </select>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black py-3.5 rounded-2xl text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center space-x-2 cursor-pointer"
-            >
-              {isLoading ? (
-                <>
-                  <RefreshCw className="w-5 h-5 animate-spin" />
-                  <span>CREATING PROFILE...</span>
-                </>
-              ) : (
-                <>
-                  <span>CREATE PROFILE & START GAME QUESTS</span>
-                  <ChevronRight className="w-5 h-5 stroke-[3]" />
-                </>
-              )}
-            </button>
-
-          </form>
-        ) : (
-          /* Login Form */
-          <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="athlete@playclean.org"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-3 text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-400 uppercase tracking-wider mb-1">Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-3 text-white focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black py-3.5 rounded-2xl text-sm uppercase tracking-wider shadow-lg shadow-emerald-500/25 transition-all cursor-pointer flex items-center justify-center space-x-2"
-            >
-              {isLoading ? (
-                <>
-                  <RefreshCw className="w-5 h-5 animate-spin" />
-                  <span>SIGNING IN...</span>
-                </>
-              ) : (
-                <span>SIGN IN TO DASHBOARD</span>
-              )}
-            </button>
-
-            {/* Quick Demo Credentials for Fast Testing */}
-            <div className="pt-3 border-t border-slate-800 space-y-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                Quick Select Demo Account (MySQL Seeded):
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFormData(f => ({ ...f, email: 'aarav@playclean.org', password: 'password123' }))}
-                  className="bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2 rounded-xl text-left transition-colors cursor-pointer"
-                >
-                  <span className="block font-bold text-white text-[11px]">Athlete</span>
-                  <span className="block text-[9px] text-slate-400 truncate">aarav@playclean.org</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData(f => ({ ...f, email: 'coach@nsa.org', password: 'password123' }))}
-                  className="bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2 rounded-xl text-left transition-colors cursor-pointer"
-                >
-                  <span className="block font-bold text-emerald-400 text-[11px]">Coach</span>
-                  <span className="block text-[9px] text-slate-400 truncate">coach@nsa.org</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData(f => ({ ...f, email: 'admin@playclean.org', password: 'password123' }))}
-                  className="bg-slate-950 hover:bg-slate-800 border border-slate-800 p-2 rounded-xl text-left transition-colors cursor-pointer"
-                >
-                  <span className="block font-bold text-amber-400 text-[11px]">Admin</span>
-                  <span className="block text-[9px] text-slate-400 truncate">admin@playclean.org</span>
-                </button>
-              </div>
-            </div>
-          </form>
-        )}
-
-        <div className="text-center pt-2">
-          <button
-            type="button"
-            onClick={() => setCurrentView('landing')}
-            className="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
-          >
-            ← Back to Landing Page
-          </button>
-        </div>
-
+    <div className="min-h-screen bg-pc-off-white flex flex-col justify-center items-center p-4 relative">
+      {/* Top bar with back and compact language selector */}
+      <div className="w-full max-w-md flex items-center justify-between mb-4 px-2">
+        <button
+          type="button"
+          onClick={() => setCurrentView('landing')}
+          className="flex items-center gap-1.5 text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown-soft hover:text-pc-orange transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>{t('nav.home', 'Home')}</span>
+        </button>
+        <LanguageSelector variant="light" />
       </div>
+
+      <Container size="sm" className="max-w-md w-full relative z-10">
+        <motion.div 
+          initial={{ y: 15, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="text-center mb-6"
+        >
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-white border-2 border-pc-orange shadow-sm flex items-center justify-center overflow-hidden mb-3">
+            <span className="text-2xl" role="img" aria-label="PlayClean Tiger Mascot">🐯</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-black font-outfit text-pc-brown tracking-tight m-0">
+            PLAY<span className="text-pc-orange">CLEAN</span>
+          </h1>
+          <p className="text-xs sm:text-sm font-semibold text-pc-brown-soft mt-1">
+            {isRegister ? t('auth.createAthleteAccount', 'Create your athlete account.') : t('auth.welcomeBack', 'Welcome back, athlete.')}
+          </p>
+        </motion.div>
+
+        <Card className="border-2 border-pc-cream shadow-soft">
+          <CardContent className="p-6 sm:p-8">
+            <AnimatePresence mode="wait">
+              {isRegister ? (
+                <motion.form 
+                  key="register-form"
+                  initial={{ opacity: 0, x: 15 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -15 }}
+                  onSubmit={handleRegisterSubmit} 
+                  className="space-y-3.5"
+                >
+                  <div>
+                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                      {t('auth.name', 'Name')}
+                    </label>
+                    <InputField 
+                      icon={User} type="text" name="full_name" 
+                      placeholder="Full Name" value={formData.full_name} onChange={handleChange} 
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                      {t('auth.email', 'Email')}
+                    </label>
+                    <InputField 
+                      icon={Mail} type="email" name="email" 
+                      placeholder="athlete@example.com" value={formData.email} onChange={handleChange} 
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                      {t('auth.password', 'Password')}
+                    </label>
+                    <InputField 
+                      icon={Lock} type="password" name="password" 
+                      placeholder="Minimum 6 characters" value={formData.password} onChange={handleChange} 
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                      {t('auth.confirmPassword', 'Confirm Password')}
+                    </label>
+                    <InputField 
+                      icon={Lock} type="password" name="confirm_password" 
+                      placeholder="Confirm your password" value={formData.confirm_password} onChange={handleChange} 
+                    />
+                  </div>
+
+                  <Button type="submit" size="lg" fullWidth disabled={isLoading} className="mt-5">
+                    {isLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : t('auth.submitRegister', 'START YOUR JOURNEY')}
+                  </Button>
+
+                  <div className="pt-3 text-center">
+                    <p className="text-xs text-pc-brown-soft m-0">
+                      {t('auth.alreadyAccount', 'Already have an account?')}
+                      <button 
+                        type="button" 
+                        onClick={() => switchMode('login')} 
+                        className="text-pc-orange font-bold font-outfit uppercase tracking-wider hover:underline ml-1 cursor-pointer"
+                      >
+                        {t('auth.login', 'LOG IN')}
+                      </button>
+                    </p>
+                  </div>
+                </motion.form>
+              ) : (
+                <motion.form 
+                  key="login-form"
+                  initial={{ opacity: 0, x: -15 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 15 }}
+                  onSubmit={handleLoginSubmit} 
+                  className="space-y-4"
+                >
+                  <div>
+                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                      {t('auth.email', 'Email')}
+                    </label>
+                    <InputField 
+                      icon={Mail} type="email" name="email" 
+                      placeholder="athlete@playclean.org" value={formData.email} onChange={handleChange} 
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                      {t('auth.password', 'Password')}
+                    </label>
+                    <InputField 
+                      icon={Lock} type="password" name="password" 
+                      placeholder="Enter your password" value={formData.password} onChange={handleChange} 
+                    />
+                  </div>
+
+                  <Button type="submit" size="lg" fullWidth disabled={isLoading} className="mt-4">
+                    {isLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : t('auth.submitLogin', 'ENTER PLAYCLEAN')}
+                  </Button>
+
+                  {/* Demo Login Buttons */}
+                  <div className="pt-4 border-t border-pc-cream grid grid-cols-2 gap-2">
+                    <button 
+                      type="button" 
+                      onClick={() => setFormData({...formData, email: 'aarav@playclean.org', password: 'password123'})}
+                      className="text-[10px] uppercase font-bold text-pc-brown-soft bg-pc-cream hover:bg-[#e3d1b8] py-2 px-1 rounded-xl transition-colors font-outfit cursor-pointer"
+                    >
+                      Demo Athlete
+                    </button>
+                    <button 
+                      type="button" 
+                      onClick={() => setFormData({...formData, email: 'coach@nsa.org', password: 'password123'})}
+                      className="text-[10px] uppercase font-bold text-pc-brown-soft bg-pc-cream hover:bg-[#e3d1b8] py-2 px-1 rounded-xl transition-colors font-outfit cursor-pointer"
+                    >
+                      Demo Coach
+                    </button>
+                  </div>
+
+                  <div className="pt-3 text-center">
+                    <p className="text-xs text-pc-brown-soft m-0">
+                      {t('auth.noAccount', "Don't have an account?")}
+                      <button 
+                        type="button" 
+                        onClick={() => switchMode('register')} 
+                        className="text-pc-orange font-bold font-outfit uppercase tracking-wider hover:underline ml-1 cursor-pointer"
+                      >
+                        {t('auth.register', 'CREATE ACCOUNT')}
+                      </button>
+                    </p>
+                  </div>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </CardContent>
+        </Card>
+      </Container>
+
+      <Toast 
+        isVisible={toast.visible} 
+        message={toast.message} 
+        type={toast.type} 
+        onClose={() => setToast({ ...toast, visible: false })} 
+      />
     </div>
   );
 };
+
 export default AuthView;

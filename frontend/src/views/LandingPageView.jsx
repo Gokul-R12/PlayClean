@@ -1,114 +1,170 @@
 import React from 'react';
-import { ArrowRight, Shield } from 'lucide-react';
+import { useApp } from '../store/AppContext';
+import { LanguageSelector } from '../components/ui/LanguageSelector';
+import { Shield, ArrowRight, Sparkles, BookOpen, ScanLine, Trophy } from 'lucide-react';
+import { motion } from 'framer-motion';
 
-export const LandingPageView = ({ onGetStarted }) => {
+export const LandingPageView = () => {
+  const { setCurrentView, t } = useApp();
+
   return (
-    <div className="min-h-screen bg-[#090A09] text-white flex flex-col justify-between p-6 sm:p-12 relative overflow-hidden font-sans selection:bg-[#B8F34A] selection:text-black">
-      
+    <div className="min-h-screen bg-pc-off-white text-pc-brown flex flex-col justify-between selection:bg-pc-orange selection:text-white font-sans">
       {/* Top Navbar */}
-      <header className="flex items-center justify-between z-20 max-w-7xl w-full mx-auto">
-        <div className="flex items-center space-x-2 cursor-pointer" onClick={onGetStarted}>
-          <span className="text-[11px] font-extrabold tracking-widest text-[#B8F34A] uppercase block">PLAYCLEAN</span>
-        </div>
-
-        <button
-          onClick={onGetStarted}
-          className="bg-transparent hover:bg-slate-900 border border-slate-800 text-xs font-extrabold text-slate-200 px-5 py-2.5 rounded-xl tracking-wider uppercase transition-all"
-        >
-          PLAY NOW
-        </button>
-      </header>
-
-      {/* Main Hero Container */}
-      <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center my-auto py-12 z-20">
-        
-        {/* Left Side: Typography & CTA */}
-        <div className="space-y-8">
-          
-          {/* Logo brand indicator */}
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-lg bg-[#B8F34A] text-black flex items-center justify-center font-black">
-              <Shield className="w-5 h-5 fill-black stroke-none" />
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-2 border-pc-cream px-4 sm:px-8 py-3">
+        <div className="max-w-6xl w-full mx-auto flex items-center justify-between">
+          <div 
+            className="flex items-center gap-2.5 cursor-pointer" 
+            onClick={() => setCurrentView('landing')}
+          >
+            <div className="w-8 h-8 rounded-xl bg-pc-orange flex items-center justify-center text-white shadow-sm">
+              <span className="text-lg" role="img" aria-label="PlayClean Tiger">🐯</span>
             </div>
-            <span className="font-extrabold text-lg tracking-tight font-outfit text-[#B8F34A]">PLAYCLEAN</span>
+            <span className="font-black text-lg tracking-tight font-outfit text-pc-brown">
+              PLAY<span className="text-pc-orange">CLEAN</span>
+            </span>
           </div>
 
-          {/* Huge Main Headline */}
-          <div className="font-black text-6xl sm:text-7xl lg:text-8xl tracking-tight leading-[0.95] font-outfit uppercase space-y-1">
-            <div className="text-white">PLAY</div>
-            <div className="text-white">SMART.</div>
-            <div className="text-[#B8F34A]">PLAY</div>
-            <div className="text-[#B8F34A]">CLEAN.</div>
-          </div>
-
-          {/* Subtitle */}
-          <p className="text-slate-400 text-lg font-medium tracking-wide">
-            Your sport. Your journey. Your integrity.
-          </p>
-
-          {/* Lime Green Action Button */}
-          <div className="pt-2">
+          <div className="flex items-center gap-3">
+            <LanguageSelector variant="light" />
+            
             <button
-              onClick={onGetStarted}
-              className="bg-[#B8F34A] hover:bg-[#a5e038] text-black font-extrabold text-base px-8 py-4 rounded-2xl flex items-center space-x-3 transition-all transform hover:scale-105 shadow-[0_0_30px_rgba(184,243,74,0.3)] cursor-pointer"
+              type="button"
+              onClick={() => setCurrentView('login')}
+              className="text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown-soft hover:text-pc-orange px-3 py-2 transition-colors cursor-pointer"
             >
-              <span className="tracking-wider uppercase">PLAY NOW</span>
-              <ArrowRight className="w-5 h-5 stroke-[3]" />
+              {t('auth.login', 'LOG IN')}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCurrentView('register')}
+              className="bg-pc-orange hover:bg-pc-orange-dark text-white text-xs font-black font-outfit px-4 py-2 rounded-xl uppercase tracking-wider shadow-sm transition-all transform hover:scale-[1.02] cursor-pointer"
+            >
+              {t('landing.playNow', 'PLAY NOW')}
             </button>
           </div>
-
         </div>
+      </header>
 
-        {/* Right Side: Futuristic 3D Polygon Polyhedron Geometric Mesh */}
-        <div className="relative flex justify-center items-center">
+      {/* Hero Section */}
+      <main className="max-w-6xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-16 my-auto flex-1 flex flex-col justify-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           
-          {/* Ambient Glow */}
-          <div className="absolute w-96 h-96 bg-[#B8F34A]/10 rounded-full blur-3xl pointer-events-none" />
+          {/* Left Column: Headlines & Call to Action */}
+          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 bg-pc-cream/70 border border-[#e3d1b8] px-3.5 py-1.5 rounded-pill text-xs font-bold font-outfit text-pc-orange-dark uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-pc-orange" />
+              <span>{t('landing.gameTeaser', 'A game that teaches anti-doping')}</span>
+            </div>
 
-          {/* Animated 3D Polyhedron Wireframe SVG */}
-          <div className="relative w-80 h-80 sm:w-96 sm:h-96 flex items-center justify-center group cursor-pointer" onClick={onGetStarted}>
-            
-            {/* Outer Wireframe Mesh */}
-            <svg viewBox="0 0 200 200" className="w-full h-full animate-spin-slow transition-transform group-hover:scale-105">
-              {/* Dark Carbon Facets */}
-              <polygon points="100,20 160,60 160,140 100,180 40,140 40,60" fill="#0F120E" stroke="#B8F34A" strokeWidth="0.8" opacity="0.9" />
-              <polygon points="100,20 160,60 100,100" fill="#141913" stroke="#B8F34A" strokeWidth="0.6" opacity="0.8" />
-              <polygon points="160,60 160,140 100,100" fill="#0A0D09" stroke="#B8F34A" strokeWidth="0.6" opacity="0.8" />
-              <polygon points="160,140 100,180 100,100" fill="#182017" stroke="#B8F34A" strokeWidth="0.6" opacity="0.8" />
-              <polygon points="100,180 40,140 100,100" fill="#0E120D" stroke="#B8F34A" strokeWidth="0.6" opacity="0.8" />
-              <polygon points="40,140 40,60 100,100" fill="#121811" stroke="#B8F34A" strokeWidth="0.6" opacity="0.8" />
-              <polygon points="40,60 100,20 100,100" fill="#171F16" stroke="#B8F34A" strokeWidth="0.6" opacity="0.8" />
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black font-outfit text-pc-brown tracking-tight leading-[1.02] uppercase m-0">
+              PLAY SMART. <br />
+              <span className="text-pc-orange">PLAY CLEAN.</span>
+            </h1>
 
-              {/* Outer Diagonal Connecting Wireframes */}
-              <line x1="100" y1="20" x2="175" y2="95" stroke="#4ade80" strokeWidth="0.5" opacity="0.5" />
-              <line x1="160" y1="60" x2="115" y2="170" stroke="#B8F34A" strokeWidth="0.5" opacity="0.5" />
-              <line x1="160" y1="140" x2="25" y2="105" stroke="#4ade80" strokeWidth="0.5" opacity="0.5" />
-              <line x1="100" y1="180" x2="25" y2="95" stroke="#B8F34A" strokeWidth="0.5" opacity="0.5" />
-              <line x1="40" y1="140" x2="85" y2="30" stroke="#4ade80" strokeWidth="0.5" opacity="0.5" />
-              <line x1="40" y1="60" x2="175" y2="105" stroke="#B8F34A" strokeWidth="0.5" opacity="0.5" />
+            <p className="text-base sm:text-lg text-pc-brown-soft max-w-xl mx-auto lg:mx-0 font-medium">
+              {t('landing.heroSubtitle', 'Train hard with clean sports integrity. Test your knowledge, scan everyday supplements against WADA/NADA rules, and level up your athlete career.')}
+            </p>
 
-              {/* Inner Glowing Core Points */}
-              <circle cx="100" cy="100" r="3" fill="#B8F34A" className="animate-pulse" />
-              <circle cx="100" cy="20" r="2" fill="#B8F34A" />
-              <circle cx="160" cy="60" r="2" fill="#B8F34A" />
-              <circle cx="160" cy="140" r="2" fill="#B8F34A" />
-              <circle cx="100" cy="180" r="2" fill="#B8F34A" />
-              <circle cx="40" cy="140" r="2" fill="#B8F34A" />
-              <circle cx="40" cy="60" r="2" fill="#B8F34A" />
-            </svg>
+            {/* Action Buttons */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4">
+              <button
+                type="button"
+                onClick={() => setCurrentView('register')}
+                className="w-full sm:w-auto bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit text-sm sm:text-base px-8 py-4 rounded-2xl flex items-center justify-center space-x-2 shadow-soft transition-all transform hover:scale-105 cursor-pointer"
+              >
+                <span>{t('landing.startJourney', 'START YOUR JOURNEY')}</span>
+                <ArrowRight className="w-4 h-4 stroke-[3]" />
+              </button>
 
+              <button
+                type="button"
+                onClick={() => setCurrentView('login')}
+                className="w-full sm:w-auto bg-white hover:bg-pc-cream/50 text-pc-brown border-2 border-pc-cream font-bold font-outfit text-sm sm:text-base px-7 py-4 rounded-2xl transition-colors shadow-xs cursor-pointer"
+              >
+                {t('landing.login', 'ATHLETE LOGIN')}
+              </button>
+            </div>
+
+            {/* Quick trust metrics */}
+            <div className="pt-4 flex items-center justify-center lg:justify-start gap-6 text-xs text-pc-brown-soft font-outfit">
+              <span className="flex items-center gap-1.5">
+                <Shield className="w-4 h-4 text-pc-orange" /> {t('landing.wadaReady', 'WADA/NADA 2026 Ready')}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Trophy className="w-4 h-4 text-pc-orange" /> {t('landing.gamified', 'Gamified Progression')}
+              </span>
+            </div>
+          </div>
+
+          {/* Right Column: Game Preview Card */}
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="w-full max-w-md bg-white border-2 border-pc-cream rounded-3xl p-6 sm:p-8 shadow-soft relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-pc-cream/40 rounded-bl-full pointer-events-none" />
+
+              {/* Game Badge Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-pc-cream border border-pc-orange flex items-center justify-center text-2xl shadow-xs">
+                    🐯
+                  </div>
+                  <div>
+                    <div className="font-black font-outfit text-sm text-pc-brown">
+                      COACH TIGER
+                    </div>
+                    <div className="text-[11px] font-bold text-pc-orange-dark font-outfit uppercase tracking-wider">
+                      PlayClean Guide
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-pc-cream px-2.5 py-1 rounded-pill text-[11px] font-black font-outfit text-pc-orange-dark">
+                  🔥 3-DAY STREAK
+                </div>
+              </div>
+
+              {/* Mission Card Preview */}
+              <div className="bg-pc-off-white border border-pc-cream rounded-2xl p-4 mb-4 space-y-2">
+                <div className="text-[10px] font-bold font-outfit text-pc-orange-dark uppercase tracking-wider">
+                  TODAY'S MISSION
+                </div>
+                <div className="font-extrabold font-outfit text-sm text-pc-brown">
+                  Inspect Everyday Pain Relievers
+                </div>
+                <p className="text-xs text-pc-brown-soft m-0">
+                  Are your cold medicines banned in competition? Learn before you test.
+                </p>
+                <div className="pt-2 flex items-center justify-between text-xs">
+                  <span className="font-bold text-pc-orange font-outfit">+100 XP REWARD</span>
+                  <span className="font-bold text-pc-brown-soft font-outfit">3 MIN DRILL</span>
+                </div>
+              </div>
+
+              {/* Feature Pills */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-white border border-pc-cream rounded-xl p-2.5 text-center">
+                  <ScanLine className="w-4 h-4 text-pc-orange mx-auto mb-1" />
+                  <span className="text-[10px] font-bold font-outfit text-pc-brown uppercase block">Medicine OCR</span>
+                </div>
+                <div className="bg-white border border-pc-cream rounded-xl p-2.5 text-center">
+                  <BookOpen className="w-4 h-4 text-pc-orange mx-auto mb-1" />
+                  <span className="text-[10px] font-bold font-outfit text-pc-brown uppercase block">Learning Map</span>
+                </div>
+              </div>
+            </div>
           </div>
 
         </div>
-
-      </div>
+      </main>
 
       {/* Footer */}
-      <footer className="max-w-7xl w-full mx-auto flex items-center justify-between text-xs text-slate-500 z-20 border-t border-slate-900 pt-4">
-        <span>© 2026 PlayClean AI. All rights reserved.</span>
-        <span className="text-slate-400 font-semibold">WADA & NADA Anti-Doping Awareness</span>
+      <footer className="border-t border-pc-cream bg-white/70 py-4 px-4 sm:px-8 text-center sm:text-left">
+        <div className="max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-pc-brown-soft gap-2">
+          <span>© 2026 PlayClean. Clean sport awareness for athletes.</span>
+          <span className="font-semibold text-pc-brown">WADA & NADA Compliance Learning</span>
+        </div>
       </footer>
-
     </div>
   );
 };
+
+export default LandingPageView;
