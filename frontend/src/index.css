@@ -20,7 +20,12 @@
     color: var(--pc-brown);
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: 'Outfit', sans-serif;
   }
 }
@@ -29,34 +34,43 @@
   .text-display {
     @apply text-5xl font-bold font-outfit text-pc-brown tracking-tight;
   }
+
   .text-h1 {
     @apply text-4xl font-bold font-outfit text-pc-brown;
   }
+
   .text-h2 {
     @apply text-2xl font-bold font-outfit text-pc-brown;
   }
+
   .text-h3 {
     @apply text-xl font-bold font-outfit text-pc-brown;
   }
+
   .text-body {
     @apply text-base font-normal font-sans text-pc-brown-soft;
   }
+
   .text-caption {
     @apply text-sm font-normal font-sans text-pc-teal-muted;
   }
+
   .text-game-label {
     @apply text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown;
   }
+
   .text-xp {
     @apply text-2xl font-black font-outfit text-pc-orange;
   }
 
   /* Warm Glassmorphism Utilities */
   .glass-card-warm {
-    background: rgba(244, 231, 210, 0.65); /* pc-cream with opacity */
+    background: rgba(244, 231, 210, 0.65);
+    /* pc-cream with opacity */
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(214, 111, 31, 0.15); /* subtle orange border */
+    border: 1px solid rgba(214, 111, 31, 0.15);
+    /* subtle orange border */
   }
 
   .glow-orange {
@@ -69,13 +83,16 @@
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: var(--pc-off-white);
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--pc-brown-soft);
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--pc-orange);
 }

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" class="dark">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,26 +8,30 @@
   <meta name="description" content="Daily anti-doping challenge scenario adapted to your sport.">
   <link rel="stylesheet" href="/src/css/main.css">
 </head>
+
 <body class="bg-carbon-black text-warm-white font-sans min-h-screen flex flex-col justify-between">
 
   <div id="navbar-container"></div>
 
   <main class="flex-grow py-8 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto w-full space-y-8">
-    
+
     <div class="flex items-center justify-between">
-      <button type="button" data-back-btn class="text-xs font-bold text-warm-gray hover:text-perf-orange transition-colors cursor-pointer">
+      <button type="button" data-back-btn
+        class="text-xs font-bold text-warm-gray hover:text-perf-orange transition-colors cursor-pointer">
         ← BACK
       </button>
-      <span id="challenge-sport-badge" class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
+      <span id="challenge-sport-badge"
+        class="px-3 py-1 bg-perf-orange/15 border border-perf-orange/30 text-perf-orange text-xs font-extrabold tracking-widest uppercase rounded-full">
         🏏 CRICKET CHALLENGE
       </span>
     </div>
 
     <!-- Daily Challenge Hero Card -->
     <div class="card-surface p-8 border-2 border-perf-orange shadow-orange-glow space-y-6">
-      
+
       <div class="flex items-center justify-between">
-        <span class="px-3 py-1 bg-perf-orange/15 text-perf-orange font-extrabold text-xs tracking-widest uppercase rounded-full">
+        <span
+          class="px-3 py-1 bg-perf-orange/15 text-perf-orange font-extrabold text-xs tracking-widest uppercase rounded-full">
           DAILY MISSION • 24H REFRESH
         </span>
         <span class="text-xs font-extrabold text-warm-gold flex items-center gap-1">
@@ -36,7 +41,7 @@
       </div>
 
       <h1 id="challenge-title" class="text-3xl font-extrabold text-warm-white">THE SUPPLEMENT DECISION</h1>
-      
+
       <div class="p-6 bg-graphite rounded-2xl border border-ash-border space-y-3">
         <span class="text-xs font-bold text-perf-orange uppercase tracking-wider">SCENARIO CONTEXT</span>
         <p id="challenge-scenario" class="text-warm-white text-base leading-relaxed font-medium">
@@ -60,4 +65,5 @@
   <script type="module" src="/src/js/main.js"></script>
   <script type="module" src="/src/js/features/challenge.js"></script>
 </body>
+
 </html>
