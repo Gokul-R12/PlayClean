@@ -1,8 +1,5 @@
 import React from 'react';
 import { useApp } from '../store/AppContext';
-import { Streak } from '../components/game/Streak';
-import { HeartCounter } from '../components/game/HeartCounter';
-import { XPBar } from '../components/game/XPBar';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { ProgressBar } from '../components/game/ProgressBar';
 import { 
@@ -11,11 +8,9 @@ import {
   ScanLine, 
   UserCircle, 
   Trophy, 
-  Zap, 
   Flame, 
-  Sparkles, 
-  ChevronRight,
-  ShieldCheck
+  Heart,
+  Sparkles 
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { motion } from 'framer-motion';
@@ -44,11 +39,15 @@ export function GameShell({ children }) {
           
           {/* Brand Logo Header */}
           <div 
-            className="flex items-center gap-2.5 px-3 py-2 cursor-pointer rounded-2xl hover:bg-pc-cream/40 transition-colors" 
+            className="flex items-center gap-3 px-3 py-2 cursor-pointer rounded-2xl hover:bg-pc-cream/40 transition-colors" 
             onClick={() => setCurrentView('home')}
           >
-            <div className="w-10 h-10 rounded-2xl bg-pc-orange flex items-center justify-center text-xl shadow-xs border border-pc-orange-dark/20">
-              🐯
+            <div className="w-10 h-10 rounded-2xl bg-pc-cream border border-pc-orange flex items-center justify-center overflow-hidden shadow-xs shrink-0">
+              <img 
+                src="/assets/mascot/playclean-tiger.png" 
+                alt="PlayClean Tiger" 
+                className="w-full h-full object-contain" 
+              />
             </div>
             <span className="text-xl font-black font-outfit text-pc-brown tracking-tight">
               PLAY<span className="text-pc-orange">CLEAN</span>
@@ -66,18 +65,20 @@ export function GameShell({ children }) {
                   type="button"
                   onClick={() => setCurrentView(item.id)}
                   className={clsx(
-                    'w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-black font-outfit text-xs tracking-wider uppercase transition-all text-left relative',
+                    'w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl font-black font-outfit text-xs tracking-wider uppercase transition-all text-left relative cursor-pointer',
                     isActive
-                      ? 'bg-pc-cream/80 text-pc-orange-dark border-2 border-[#e3d1b8] shadow-xs'
+                      ? 'bg-pc-cream/70 text-pc-orange-dark border-2 border-[#e3d1b8] shadow-xs'
                       : 'text-pc-brown-soft hover:bg-pc-cream/30 hover:text-pc-brown border-2 border-transparent'
                   )}
                 >
-                  <Icon className={clsx('w-5 h-5', isActive ? 'text-pc-orange stroke-[2.5]' : 'text-pc-brown-soft')} />
+                  <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                    <Icon className={clsx('w-5 h-5', isActive ? 'text-pc-orange stroke-[2.5]' : 'text-pc-brown-soft')} />
+                  </div>
                   <span>{item.label}</span>
                   {isActive && (
                     <motion.div
                       layoutId="sidebar-active-dot"
-                      className="absolute right-3 w-1.5 h-1.5 rounded-full bg-pc-orange"
+                      className="absolute right-3.5 w-1.5 h-1.5 rounded-full bg-pc-orange"
                     />
                   )}
                 </button>
@@ -120,15 +121,19 @@ export function GameShell({ children }) {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
         {/* Top Game HUD Bar */}
-        <header className="bg-white/95 backdrop-blur-md border-b-2 border-pc-cream sticky top-0 z-30 px-4 sm:px-8 py-3 flex items-center justify-between">
+        <header className="bg-white/95 backdrop-blur-md border-b-2 border-pc-cream sticky top-0 z-30 px-4 sm:px-8 h-16 flex items-center justify-between">
           
           {/* Mobile Brand (visible only < 768px) */}
           <div 
             className="flex md:hidden items-center gap-2 cursor-pointer shrink-0" 
             onClick={() => setCurrentView('home')}
           >
-            <div className="w-7 h-7 rounded-xl bg-pc-orange flex items-center justify-center text-white text-xs shadow-xs">
-              🐯
+            <div className="w-8 h-8 rounded-xl bg-pc-cream border border-pc-orange flex items-center justify-center overflow-hidden shadow-xs">
+              <img 
+                src="/assets/mascot/playclean-tiger.png" 
+                alt="PlayClean Tiger" 
+                className="w-full h-full object-contain" 
+              />
             </div>
             <span className="text-base font-black font-outfit text-pc-brown tracking-tight">
               PLAY<span className="text-pc-orange">CLEAN</span>
@@ -143,46 +148,71 @@ export function GameShell({ children }) {
             </span>
           </div>
 
-          {/* Right Game Resources (XP, Streak, Hearts, Language on mobile) */}
+          {/* Right Game Resources: Level, XP, Streak, Hearts (Single clean horizontal status area) */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Mobile Language */}
             <div className="md:hidden">
               <LanguageSelector variant="light" />
             </div>
 
-            {/* Compact XP */}
-            <div className="bg-pc-off-white px-2 sm:px-3 py-1 rounded-pill border border-pc-cream">
-              <XPBar 
-                currentXP={user.xp} 
-                nextLevelXP={(user.levelNum || 1) * 1000} 
-                level={user.levelNum || 1}
-                compact={true}
-              />
+            {/* Level & XP */}
+            <div className="h-9 px-3 bg-pc-cream/40 border border-[#e3d1b8] rounded-full flex items-center gap-2.5 shadow-2xs">
+              <span className="text-[11px] font-black font-outfit text-pc-orange-dark uppercase tracking-wider whitespace-nowrap">
+                LVL {user.levelNum || 1}
+              </span>
+              <div className="w-16 sm:w-24 h-2 bg-white rounded-full overflow-hidden border border-[#e3d1b8] p-[1px]">
+                <div 
+                  className="h-full bg-pc-orange rounded-full transition-all duration-500" 
+                  style={{ width: `${Math.min(Math.round(((user.xp || 0) % 1000) / 10), 100)}%` }} 
+                />
+              </div>
+              <span className="text-[11px] font-bold font-outfit text-pc-brown-soft whitespace-nowrap hidden sm:inline">
+                {user.xp || 0} / {(user.levelNum || 1) * 1000} XP
+              </span>
             </div>
-            
-            {/* Compact Streak */}
-            <Streak days={user.streak || 1} className="py-1 px-2 sm:px-2.5 text-xs" />
-            
-            {/* Compact Hearts */}
-            <HeartCounter currentHearts={3} maxHearts={3} className="py-1 px-2 hidden sm:flex" />
+
+            {/* Streak */}
+            <div className="h-9 px-3 bg-pc-cream/40 border border-[#e3d1b8] rounded-full flex items-center gap-1.5 shadow-2xs">
+              <motion.div
+                animate={{ scale: [1, 1.15, 1], rotate: [-4, 4, -4, 0] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <Flame className="w-4 h-4 text-pc-orange fill-pc-orange" />
+              </motion.div>
+              <span className="text-xs font-black font-outfit text-pc-orange-dark">
+                {user.streak || 1}
+              </span>
+            </div>
+
+            {/* Hearts */}
+            <div className="h-9 px-3 bg-pc-cream/40 border border-[#e3d1b8] rounded-full flex items-center gap-1 shadow-2xs">
+              {[0, 1, 2].map((idx) => (
+                <Heart 
+                  key={idx} 
+                  className="w-4 h-4 text-red-500 fill-red-500" 
+                  strokeWidth={2}
+                />
+              ))}
+            </div>
           </div>
         </header>
 
-        {/* Dynamic Responsive Workspace */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col lg:flex-row gap-8 justify-center items-start">
+        {/* Dynamic Responsive Workspace (3-Column Layout Model) */}
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col lg:flex-row gap-8 items-start justify-center">
           
-          {/* Central Activity Column */}
-          <div className="w-full max-w-3xl flex-1 min-w-0 pb-20 md:pb-8">
+          {/* Central Learning Column (Controlled Width with Shared Left Edge) */}
+          <div className="w-full lg:max-w-[620px] xl:max-w-[660px] flex-1 min-w-0 pb-20 md:pb-8">
             {children}
           </div>
 
           {/* ─────────────────────────────────────────────────────────── */}
-          {/* 3. CONTEXTUAL RIGHT SUPPORTING COLUMN (Duolingo model)      */}
+          {/* 3. RIGHT UTILITY RAIL (Consistent Column)                   */}
           {/* ─────────────────────────────────────────────────────────── */}
           {showRightSidebar && (
-            <div className="hidden lg:flex w-80 flex-col gap-5 sticky top-24 shrink-0">
+            <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-5 sticky top-20">
               
               {/* Daily Quests Card */}
-              <div className="bg-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft space-y-3.5">
+              <div className="w-full bg-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft space-y-3.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-pc-orange" />
@@ -190,7 +220,7 @@ export function GameShell({ children }) {
                       {t('home.daily_quests_title', 'DAILY QUESTS')}
                     </span>
                   </div>
-                  <span className="text-[10px] font-bold font-outfit text-pc-orange-dark">
+                  <span className="text-[10px] font-bold font-outfit text-pc-orange-dark bg-pc-cream/70 border border-[#e3d1b8] px-2 py-0.5 rounded-full">
                     +100 XP
                   </span>
                 </div>
@@ -207,7 +237,7 @@ export function GameShell({ children }) {
                   <ProgressBar progress={Math.min(((user.xp || 0) / 50) * 100, 100)} color="orange" height="sm" />
                 </div>
 
-                <div className="pt-1 flex items-center justify-between text-xs border-t border-pc-cream pt-2">
+                <div className="pt-2 flex items-center justify-between text-xs border-t border-pc-cream">
                   <span className="text-pc-brown-soft font-medium">
                     {t('home.streak_bonus', '3-Day Streak Bonus')}
                   </span>
@@ -218,7 +248,7 @@ export function GameShell({ children }) {
               </div>
 
               {/* Clean Sport Rank Card */}
-              <div className="bg-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft space-y-3">
+              <div className="w-full bg-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft space-y-3.5">
                 <div className="flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-pc-orange" />
                   <span className="text-xs font-black font-outfit text-pc-brown uppercase tracking-wider">
@@ -227,48 +257,63 @@ export function GameShell({ children }) {
                 </div>
 
                 <div className="flex items-center gap-3 bg-pc-cream/40 p-3 rounded-2xl border border-[#e3d1b8]">
-                  <div className="w-10 h-10 rounded-xl bg-white border border-pc-orange flex items-center justify-center font-black font-outfit text-pc-orange text-lg shadow-xs">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-pc-orange flex items-center justify-center font-black font-outfit text-pc-orange text-lg shadow-xs shrink-0">
                     #4
                   </div>
-                  <div>
-                    <div className="text-xs font-bold font-outfit text-pc-brown">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold font-outfit text-pc-brown truncate">
                       {user.sport} State Division
                     </div>
-                    <div className="text-[10px] text-pc-brown-soft">
+                    <div className="text-[10px] text-pc-brown-soft truncate">
                       {user.knowledgeScore || 70}% Clean Knowledge
                     </div>
                   </div>
                 </div>
 
-                <p className="text-xs text-pc-brown-soft m-0">
+                <p className="text-xs text-pc-brown-soft m-0 leading-relaxed">
                   {t('home.leaderboard_teaser_desc', 'Complete lessons to rise on the state leaderboard.')}
                 </p>
 
                 <button
                   type="button"
                   onClick={() => setCurrentView('profile')}
-                  className="w-full bg-pc-cream hover:bg-[#e3d1b8] text-pc-brown-soft hover:text-pc-brown py-2.5 rounded-xl font-bold font-outfit text-xs uppercase tracking-wider transition-colors"
+                  className="w-full bg-pc-cream hover:bg-[#e3d1b8] text-pc-brown-soft hover:text-pc-brown py-2.5 rounded-xl font-bold font-outfit text-xs uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   {t('home.view_leaderboard', 'VIEW LEADERBOARD')}
                 </button>
               </div>
 
               {/* Coach Tiger Advice Card */}
-              <div className="bg-gradient-to-br from-pc-cream/50 to-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white border border-pc-orange flex items-center justify-center text-xl shrink-0 shadow-xs">
-                  🐯
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-black font-outfit text-pc-brown uppercase">
-                    {t('home.coach_tiger_title', 'COACH TIGER')}
+              <div className="w-full bg-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-pc-cream border border-pc-orange flex items-center justify-center overflow-hidden shrink-0 shadow-xs">
+                      <img 
+                        src="/assets/mascot/playclean-tiger.png" 
+                        alt="Coach Tiger" 
+                        className="w-full h-full object-contain" 
+                      />
+                    </div>
+                    <div>
+                      <div className="text-xs font-black font-outfit text-pc-brown uppercase">
+                        {t('home.coach_tiger_title', 'COACH TIGER')}
+                      </div>
+                      <div className="text-[10px] font-bold font-outfit text-pc-orange-dark">
+                        PlayClean Advisor
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-xs text-pc-brown-soft leading-relaxed m-0 font-medium">
-                    "{t('home.coach_tip', 'Keep your clean streak alive today, athlete! Complete this quick drill to level up.')}"
-                  </p>
+                  <span className="text-[10px] font-bold font-outfit text-pc-brown-soft uppercase bg-pc-cream/60 px-2 py-0.5 rounded-full border border-[#e3d1b8]">
+                    Daily Tip
+                  </span>
                 </div>
+
+                <p className="text-xs text-pc-brown-soft leading-relaxed m-0 font-medium bg-pc-cream/25 border border-[#e3d1b8] p-3 rounded-2xl">
+                  "{t('home.coach_tip', 'Keep your clean streak alive today, athlete! Complete this quick drill to level up.')}"
+                </p>
               </div>
 
-            </div>
+            </aside>
           )}
 
         </main>
