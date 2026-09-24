@@ -44,10 +44,10 @@ export function GameShell({ children }) {
           
           {/* Brand Logo Header */}
           <div 
-            className="flex items-center gap-2.5 px-3 py-2 cursor-pointer rounded-2xl hover:bg-pc-cream/40 transition-colors" 
+            className="flex items-center gap-3 px-3 py-2 cursor-pointer rounded-2xl hover:bg-pc-cream/40 transition-colors" 
             onClick={() => setCurrentView('home')}
           >
-            <div className="w-10 h-10 rounded-2xl bg-pc-orange flex items-center justify-center text-xl shadow-xs border border-pc-orange-dark/20">
+            <div className="w-10 h-10 rounded-2xl bg-pc-orange flex items-center justify-center text-xl shadow-xs border border-pc-orange-dark/20 shrink-0">
               🐯
             </div>
             <span className="text-xl font-black font-outfit text-pc-brown tracking-tight">
@@ -56,60 +56,41 @@ export function GameShell({ children }) {
           </div>
 
           {/* Primary Navigation Stack */}
-          <nav className="space-y-1.5">
+          <nav className="space-y-2">
             {navItems.map((item) => {
               const isActive = currentView === item.id || (item.id === 'profile' && currentView === 'leaderboard');
-              const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setCurrentView(item.id)}
                   className={clsx(
-                    'w-full flex items-center gap-3 px-4 py-3 rounded-2xl font-black font-outfit text-xs tracking-wider uppercase transition-all text-left relative',
+                    'w-full flex items-center gap-2.5 px-4 py-3 rounded-2xl font-black font-outfit text-xs tracking-wider uppercase transition-all text-left relative cursor-pointer',
                     isActive
                       ? 'bg-pc-cream/80 text-pc-orange-dark border-2 border-[#e3d1b8] shadow-xs'
                       : 'text-pc-brown-soft hover:bg-pc-cream/30 hover:text-pc-brown border-2 border-transparent'
                   )}
                 >
-                  <Icon className={clsx('w-5 h-5', isActive ? 'text-pc-orange stroke-[2.5]' : 'text-pc-brown-soft')} />
+                  <span 
+                    className={clsx(
+                      'w-2 h-2 rounded-full shrink-0 transition-opacity',
+                      isActive ? 'bg-pc-orange opacity-100' : 'opacity-0'
+                    )} 
+                  />
                   <span>{item.label}</span>
-                  {isActive && (
-                    <motion.div
-                      layoutId="sidebar-active-dot"
-                      className="absolute right-3 w-1.5 h-1.5 rounded-full bg-pc-orange"
-                    />
-                  )}
                 </button>
               );
             })}
           </nav>
         </div>
 
-        {/* Sidebar Footer (Language & Athlete summary) */}
-        <div className="border-t-2 border-pc-cream pt-4 space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] font-bold font-outfit text-pc-brown-soft uppercase tracking-wider">
-              {t('profile.interface_lang', 'Language')}
+        {/* Sidebar Footer (Language selector strictly contained) */}
+        <div className="border-t-2 border-pc-cream pt-4 pb-2">
+          <div className="px-2 space-y-2">
+            <span className="text-[10px] font-black font-outfit text-pc-brown-soft uppercase tracking-wider block">
+              {t('profile.interface_lang', 'INTERFACE LANGUAGE')}
             </span>
-            <LanguageSelector variant="light" />
-          </div>
-
-          <div 
-            onClick={() => setCurrentView('profile')}
-            className="flex items-center gap-2.5 p-2 rounded-2xl hover:bg-pc-cream/40 transition-colors cursor-pointer border border-pc-cream/60"
-          >
-            <div className="w-8 h-8 rounded-xl bg-pc-cream flex items-center justify-center text-base shrink-0 border border-pc-orange/30">
-              {user.sportIcon || '🏃'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-black font-outfit text-pc-brown truncate">
-                {user.name}
-              </div>
-              <div className="text-[10px] font-bold font-outfit text-pc-orange-dark truncate">
-                {user.levelTitle || 'Level 1 — Rookie'}
-              </div>
-            </div>
+            <LanguageSelector variant="light" className="w-full" />
           </div>
         </div>
       </aside>
@@ -119,158 +100,181 @@ export function GameShell({ children }) {
       {/* ─────────────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
-        {/* Top Game HUD Bar */}
-        <header className="bg-white/95 backdrop-blur-md border-b-2 border-pc-cream sticky top-0 z-30 px-4 sm:px-8 py-3 flex items-center justify-between">
-          
-          {/* Mobile Brand (visible only < 768px) */}
-          <div 
-            className="flex md:hidden items-center gap-2 cursor-pointer shrink-0" 
-            onClick={() => setCurrentView('home')}
-          >
-            <div className="w-7 h-7 rounded-xl bg-pc-orange flex items-center justify-center text-white text-xs shadow-xs">
-              🐯
-            </div>
-            <span className="text-base font-black font-outfit text-pc-brown tracking-tight">
-              PLAY<span className="text-pc-orange">CLEAN</span>
-            </span>
-          </div>
-
-          {/* Desktop Left Status Title */}
-          <div className="hidden md:flex items-center gap-2">
-            <span className="text-lg">{user.sportIcon || '🏃'}</span>
-            <span className="text-xs font-black font-outfit text-pc-orange-dark uppercase tracking-wider bg-pc-cream/60 px-2.5 py-1 rounded-pill border border-[#e3d1b8]">
-              {user.sport} • {user.athleteLevel || 'State'}
-            </span>
-          </div>
-
-          {/* Right Game Resources (XP, Streak, Hearts, Language on mobile) */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="md:hidden">
-              <LanguageSelector variant="light" />
-            </div>
-
-            {/* Compact XP */}
-            <div className="bg-pc-off-white px-2 sm:px-3 py-1 rounded-pill border border-pc-cream">
-              <XPBar 
-                currentXP={user.xp} 
-                nextLevelXP={(user.levelNum || 1) * 1000} 
-                level={user.levelNum || 1}
-                compact={true}
-              />
-            </div>
+        {/* Top Game HUD Bar - Aligned to Dashboard Grid boundaries */}
+        <header className="bg-white/95 backdrop-blur-md border-b-2 border-pc-cream sticky top-0 z-30 px-4 sm:px-8 py-3">
+          <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-4">
             
-            {/* Compact Streak */}
-            <Streak days={user.streak || 1} className="py-1 px-2 sm:px-2.5 text-xs" />
-            
-            {/* Compact Hearts */}
-            <HeartCounter currentHearts={3} maxHearts={3} className="py-1 px-2 hidden sm:flex" />
+            {/* Mobile Brand (visible only < 768px) */}
+            <div 
+              className="flex md:hidden items-center gap-2 cursor-pointer shrink-0" 
+              onClick={() => setCurrentView('home')}
+            >
+              <div className="w-8 h-8 rounded-xl bg-pc-orange flex items-center justify-center text-white text-base shadow-xs">
+                🐯
+              </div>
+              <span className="text-base font-black font-outfit text-pc-brown tracking-tight">
+                PLAY<span className="text-pc-orange">CLEAN</span>
+              </span>
+            </div>
+
+            {/* Desktop Left Status Title: Sport Badge pill */}
+            <div className="hidden md:flex items-center gap-2">
+              <div className="inline-flex items-center gap-2 bg-pc-cream/70 border border-[#e3d1b8] px-3.5 py-1.5 rounded-pill text-xs font-black font-outfit text-pc-orange-dark uppercase tracking-wider shadow-xs">
+                <span className="text-base leading-none">{user.sportIcon || '🏃'}</span>
+                <span>{user.sport || 'Athletics'} • {user.athleteLevel || 'STATE'}</span>
+              </div>
+            </div>
+
+            {/* Right Game Resources: Level/XP, Streak, Hearts */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="md:hidden">
+                <LanguageSelector variant="light" />
+              </div>
+
+              {/* Level & XP Progress Pill */}
+              <div className="bg-white border-2 border-pc-cream px-3 sm:px-3.5 py-1.5 rounded-pill shadow-xs flex items-center gap-2 sm:gap-2.5">
+                <span className="text-[11px] sm:text-xs font-black font-outfit text-pc-orange-dark uppercase tracking-wider whitespace-nowrap">
+                  LVL {user.levelNum || 5}
+                </span>
+                <div className="w-20 sm:w-28 h-2.5 bg-pc-cream rounded-pill overflow-hidden">
+                  <div 
+                    className="h-full bg-pc-orange rounded-pill transition-all duration-500" 
+                    style={{ 
+                      width: `${Math.min(Math.round(((user.xp || 4070) / (((user.levelNum || 5) * 1000) || 5000)) * 100), 100)}%` 
+                    }}
+                  />
+                </div>
+                <span className="text-[10px] sm:text-[11px] font-bold font-outfit text-pc-brown-soft whitespace-nowrap hidden sm:inline">
+                  {user.xp || 4070} / {((user.levelNum || 5) * 1000) || 5000} XP
+                </span>
+              </div>
+              
+              {/* Streak Pill */}
+              <div className="bg-white border-2 border-pc-cream px-3 py-1.5 rounded-pill shadow-xs flex items-center gap-1.5">
+                <span className="text-sm sm:text-base leading-none">🔥</span>
+                <span className="text-xs font-black font-outfit text-pc-orange-dark">
+                  {user.streak || 9}
+                </span>
+              </div>
+              
+              {/* Hearts Pill */}
+              <div className="bg-white border-2 border-pc-cream px-3 py-1.5 rounded-pill shadow-xs hidden sm:flex items-center gap-1 text-xs">
+                <span className="text-sm leading-none text-red-400">🤍</span>
+                <span className="text-sm leading-none text-red-400">🤍</span>
+                <span className="text-sm leading-none text-red-400">🤍</span>
+              </div>
+            </div>
+
           </div>
         </header>
 
-        {/* Dynamic Responsive Workspace */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 flex flex-col lg:flex-row gap-8 justify-center items-start">
-          
-          {/* Central Activity Column */}
-          <div className="w-full max-w-3xl flex-1 min-w-0 pb-20 md:pb-8">
-            {children}
-          </div>
-
-          {/* ─────────────────────────────────────────────────────────── */}
-          {/* 3. CONTEXTUAL RIGHT SUPPORTING COLUMN (Duolingo model)      */}
-          {/* ─────────────────────────────────────────────────────────── */}
-          {showRightSidebar && (
-            <div className="hidden lg:flex w-80 flex-col gap-5 sticky top-24 shrink-0">
-              
-              {/* Daily Quests Card */}
-              <div className="bg-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft space-y-3.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-pc-orange" />
-                    <span className="text-xs font-black font-outfit text-pc-brown uppercase tracking-wider">
-                      {t('home.daily_quests_title', 'DAILY QUESTS')}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold font-outfit text-pc-orange-dark">
-                    +100 XP
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-outfit">
-                    <span className="font-bold text-pc-brown">
-                      {t('home.earn_xp_quest', 'Earn 50 XP today')}
-                    </span>
-                    <span className="font-bold text-pc-orange-dark">
-                      {Math.min(user.xp || 0, 50)} / 50 XP
-                    </span>
-                  </div>
-                  <ProgressBar progress={Math.min(((user.xp || 0) / 50) * 100, 100)} color="orange" height="sm" />
-                </div>
-
-                <div className="pt-1 flex items-center justify-between text-xs border-t border-pc-cream pt-2">
-                  <span className="text-pc-brown-soft font-medium">
-                    {t('home.streak_bonus', '3-Day Streak Bonus')}
-                  </span>
-                  <span className="font-bold text-pc-orange">
-                    🔥 {user.streak || 1} / 3
-                  </span>
-                </div>
-              </div>
-
-              {/* Clean Sport Rank Card */}
-              <div className="bg-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft space-y-3">
-                <div className="flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-pc-orange" />
-                  <span className="text-xs font-black font-outfit text-pc-brown uppercase tracking-wider">
-                    {t('home.leaderboard_teaser_title', 'CLEAN SPORT RANK')}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 bg-pc-cream/40 p-3 rounded-2xl border border-[#e3d1b8]">
-                  <div className="w-10 h-10 rounded-xl bg-white border border-pc-orange flex items-center justify-center font-black font-outfit text-pc-orange text-lg shadow-xs">
-                    #4
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold font-outfit text-pc-brown">
-                      {user.sport} State Division
-                    </div>
-                    <div className="text-[10px] text-pc-brown-soft">
-                      {user.knowledgeScore || 70}% Clean Knowledge
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-xs text-pc-brown-soft m-0">
-                  {t('home.leaderboard_teaser_desc', 'Complete lessons to rise on the state leaderboard.')}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => setCurrentView('profile')}
-                  className="w-full bg-pc-cream hover:bg-[#e3d1b8] text-pc-brown-soft hover:text-pc-brown py-2.5 rounded-xl font-bold font-outfit text-xs uppercase tracking-wider transition-colors"
-                >
-                  {t('home.view_leaderboard', 'VIEW LEADERBOARD')}
-                </button>
-              </div>
-
-              {/* Coach Tiger Advice Card */}
-              <div className="bg-gradient-to-br from-pc-cream/50 to-white border-2 border-pc-cream rounded-3xl p-5 shadow-soft flex items-start gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-white border border-pc-orange flex items-center justify-center text-xl shrink-0 shadow-xs">
-                  🐯
-                </div>
-                <div className="space-y-1">
-                  <div className="text-xs font-black font-outfit text-pc-brown uppercase">
-                    {t('home.coach_tiger_title', 'COACH TIGER')}
-                  </div>
-                  <p className="text-xs text-pc-brown-soft leading-relaxed m-0 font-medium">
-                    "{t('home.coach_tip', 'Keep your clean streak alive today, athlete! Complete this quick drill to level up.')}"
-                  </p>
-                </div>
-              </div>
-
+        {/* Dynamic Responsive Workspace - Main Grid */}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start w-full">
+            
+            {/* Central Activity Column: Dominant 8 cols on desktop (~67%) */}
+            <div className={`w-full min-w-0 pb-16 md:pb-8 flex flex-col gap-6 ${showRightSidebar ? 'lg:col-span-8' : 'lg:col-span-12'}`}>
+              {children}
             </div>
-          )}
 
+            {/* ─────────────────────────────────────────────────────────── */}
+            {/* 3. CONTEXTUAL RIGHT SUPPORTING COLUMN (4 cols ~33%)         */}
+            {/* ─────────────────────────────────────────────────────────── */}
+            {showRightSidebar && (
+              <aside className="hidden lg:flex lg:col-span-4 flex-col gap-6 sticky top-20 shrink-0">
+                
+                {/* 1. Daily Quests Card */}
+                <div className="bg-white border-2 border-pc-cream rounded-3xl p-6 shadow-soft space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-pc-orange font-black text-sm">•</span>
+                      <span className="text-xs font-black font-outfit text-pc-brown uppercase tracking-wider">
+                        {t('home.daily_quests_title', 'DAILY QUESTS')}
+                      </span>
+                    </div>
+                    <span className="text-xs font-black font-outfit text-pc-orange-dark bg-pc-cream/60 px-2.5 py-0.5 rounded-pill border border-[#e3d1b8]">
+                      +100 XP
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs font-outfit">
+                      <span className="font-bold text-pc-brown">
+                        {t('home.earn_xp_quest', 'Earn 50 XP today')}
+                      </span>
+                      <span className="font-bold text-pc-orange-dark">
+                        {Math.min(user.xp || 50, 50)} / 50 XP
+                      </span>
+                    </div>
+                    <ProgressBar progress={Math.min(((user.xp || 50) / 50) * 100, 100)} color="orange" height="sm" />
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs border-t border-pc-cream pt-3">
+                    <span className="text-pc-brown-soft font-bold font-outfit">
+                      {t('home.streak_bonus', '3-Day Streak Bonus')}
+                    </span>
+                    <span className="font-bold font-outfit text-pc-orange flex items-center gap-1">
+                      <span>🔥</span>
+                      <span>{user.streak || 9} / 3</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* 2. Clean Sport Rank Card */}
+                <div className="bg-white border-2 border-pc-cream rounded-3xl p-6 shadow-soft space-y-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-pc-orange font-black text-sm">•</span>
+                    <span className="text-xs font-black font-outfit text-pc-brown uppercase tracking-wider">
+                      {t('home.leaderboard_teaser_title', 'CLEAN SPORT RANK')}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3.5 bg-pc-cream/40 p-3.5 rounded-2xl border border-[#e3d1b8]">
+                    <div className="w-11 h-11 rounded-2xl bg-white border-2 border-pc-orange flex items-center justify-center font-black font-outfit text-pc-orange text-lg shadow-xs shrink-0">
+                      #4
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-black font-outfit text-pc-brown truncate">
+                        {user.sport || 'Athletics'} State Division
+                      </div>
+                      <div className="text-[11px] font-bold text-pc-brown-soft">
+                        {user.knowledgeScore || 100}% Clean Knowledge
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-pc-brown-soft leading-relaxed m-0">
+                    {t('home.leaderboard_teaser_desc', 'Complete lessons to rise on the state leaderboard.')}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView('profile')}
+                    className="w-full bg-pc-cream hover:bg-[#e3d1b8] text-pc-brown-soft hover:text-pc-brown py-3 rounded-2xl font-bold font-outfit text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    {t('home.view_leaderboard', 'VIEW LEADERBOARD')}
+                  </button>
+                </div>
+
+                {/* 3. Coach Tiger Advice Card */}
+                <div className="bg-gradient-to-br from-pc-cream/50 to-white border-2 border-pc-cream rounded-3xl p-6 shadow-soft flex items-start gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-white border border-pc-orange/50 flex items-center justify-center text-xl shrink-0 shadow-xs">
+                    🐯
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-xs font-black font-outfit text-pc-brown uppercase tracking-wider">
+                      {t('home.coach_tiger_title', 'COACH TIGER')}
+                    </div>
+                    <p className="text-xs text-pc-brown-soft leading-relaxed m-0 font-medium">
+                      "{t('home.coach_tip', 'Keep your clean streak alive today, athlete! Complete this quick drill to level up.')}"
+                    </p>
+                  </div>
+                </div>
+
+              </aside>
+            )}
+
+          </div>
         </main>
       </div>
 
