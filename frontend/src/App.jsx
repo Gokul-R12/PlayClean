@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AppProvider, useApp } from './store/AppContext';
 
 // Layouts & Views
@@ -22,7 +22,14 @@ import { AdminDashboard } from './views/AdminDashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const AppRouter = () => {
-  const { currentView, user, isAuthLoading, showOnboarding } = useApp();
+  const { currentView, user, isAuthLoading, showOnboarding, setCurrentView } = useApp();
+
+  // Guard against unauthenticated direct access or back navigation to protected coach/admin views
+  useEffect(() => {
+    if (!user.isLoggedIn && !isAuthLoading && (currentView === 'coach_dash' || currentView === 'coach' || currentView === 'admin_dash' || currentView === 'admin')) {
+      setCurrentView('landing', true);
+    }
+  }, [user.isLoggedIn, isAuthLoading, currentView, setCurrentView]);
 
   // Session verification on initial load
   if (isAuthLoading) {
