@@ -10,6 +10,23 @@ import { Toast } from '../components/ui/Toast';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { AnimatePresence, motion } from 'framer-motion';
 
+const InputField = ({ icon: Icon, type, name, placeholder, value, onChange, required = true }) => (
+  <div className="relative">
+    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+      <Icon className="h-4 w-4 text-pc-brown-soft" />
+    </div>
+    <input
+      type={type}
+      name={name}
+      required={required}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      className="block w-full pl-10 pr-3.5 py-3 border-2 border-pc-cream rounded-xl bg-white text-pc-brown text-sm placeholder-gray-400 focus:outline-none focus:border-pc-orange transition-colors"
+    />
+  </div>
+);
+
 export const AuthView = ({ mode }) => {
   const { loginUser, setCurrentView, currentView, t } = useApp();
   
@@ -95,23 +112,6 @@ export const AuthView = ({ mode }) => {
       setIsLoading(false);
     }
   };
-
-  const InputField = ({ icon: Icon, type, name, placeholder, value, onChange, required = true }) => (
-    <div className="relative">
-      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-        <Icon className="h-4 w-4 text-pc-brown-soft" />
-      </div>
-      <input
-        type={type}
-        name={name}
-        required={required}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        className="block w-full pl-10 pr-3.5 py-3 border-2 border-pc-cream rounded-xl bg-white text-pc-brown text-sm placeholder-gray-400 focus:outline-none focus:border-pc-orange transition-colors"
-      />
-    </div>
-  );
 
   return (
     <div className="min-h-screen bg-pc-off-white flex flex-col justify-center items-center p-4 relative">
