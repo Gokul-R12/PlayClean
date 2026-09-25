@@ -986,7 +986,7 @@ export const repository = {
           INSERT INTO quiz_questions (id, sport_id, topic, difficulty, question_text, options_json, correct_option_index, explanation, xp_reward)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
-          q.id, q.sport_id, q.topic, q.difficulty, q.question_text, 
+          q.id, q.sport_id, q.topic, q.difficulty, q.question_text,
           JSON.stringify(q.options_json), q.correct_option_index, q.explanation, q.xp_reward
         ]);
         return q;
@@ -1020,13 +1020,13 @@ export const repository = {
   modules: {
     getDefaultModules() {
       return [
-        { id: 'mod-1', order: 1, title: 'Anti-Doping Basics', desc: 'Strict Liability & WADA Code fundamentals', topic: 'Strict Liability', xp_reward: 100, lessons_count: 3 },
-        { id: 'mod-2', order: 2, title: 'Prohibited Substances', desc: 'S1-S9 prohibited categories & cold medicines', topic: 'Prohibited Substances', xp_reward: 100, lessons_count: 3 },
-        { id: 'mod-3', order: 3, title: 'Medicine Safety & OCR', desc: 'Checking OTC drugs before consumption', topic: 'Medicine Safety', xp_reward: 120, lessons_count: 3 },
-        { id: 'mod-4', order: 4, title: 'Therapeutic Use Exemption (TUE)', desc: 'Applying for legitimate medical exemptions', topic: 'TUE', xp_reward: 150, lessons_count: 3 },
-        { id: 'mod-5', order: 5, title: 'Testing Procedures', desc: 'In-competition urine & blood collection walkthrough', topic: 'Testing Procedures', xp_reward: 150, lessons_count: 3 },
-        { id: 'mod-6', order: 6, title: 'Athlete Rights & Responsibilities', desc: 'DCO procedures & chaperone observation rules', topic: 'Rights & Responsibilities', xp_reward: 200, lessons_count: 3 },
-        { id: 'mod-7', order: 7, title: 'Advanced Anti-Doping Scenarios', desc: 'Complex multi-branch real-world situations', topic: 'Advanced Scenarios', xp_reward: 250, lessons_count: 3 }
+        { id: 'mod-1', order: 1, title: 'Anti-Doping Basics', gameplay_title: 'Meet the Rules', desc: 'Strict Liability principle & athlete personal duty under NADA India Code', topic: 'strict_liability', xp_reward: 120, lessons_count: 4 },
+        { id: 'mod-2', order: 2, title: 'Prohibited Substances', gameplay_title: 'Spot the Risk', desc: 'Visual identification game spotting high-risk items and stimulants', topic: 'prohibited_list', xp_reward: 130, lessons_count: 4 },
+        { id: 'mod-3', order: 3, title: 'Medicine Safety & OCR', gameplay_title: 'The Medicine Check', desc: 'Interactive scan, analyze, and decide investigation with OCR', topic: 'medicine_safety', xp_reward: 140, lessons_count: 3 },
+        { id: 'mod-4', order: 4, title: 'Supplements', gameplay_title: 'Supplement Detective', desc: 'Inspect supplement labels, uncover hidden DMAA, and identify risks', topic: 'supplements', xp_reward: 140, lessons_count: 3 },
+        { id: 'mod-5', order: 5, title: 'TUE & Medical Situations', gameplay_title: "Coach's Decision", desc: 'Branching scenario making critical medical decisions and seeing consequences', topic: 'tue', xp_reward: 150, lessons_count: 3 },
+        { id: 'mod-6', order: 6, title: 'Testing & Athlete Responsibilities', gameplay_title: 'Competition Day', desc: 'Mini-game stepping through competition day, chaperone, sample collection & DCF', topic: 'testing', xp_reward: 160, lessons_count: 4 },
+        { id: 'mod-7', order: 7, title: 'Final Challenge', gameplay_title: 'Clean Champion Run', desc: 'Fast-paced mission combining speed identification, missing words, and scenario pledge', topic: 'clean_champion', xp_reward: 200, lessons_count: 4 }
       ];
     },
 

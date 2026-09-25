@@ -8,18 +8,49 @@ import apiService from '../services/api';
 
 const translations = { en, ta, hi, ml };
 
+export const SPORT_NAME_MAP = {
+  'sp-1': 'Athletics',
+  'sp-2': 'Weightlifting',
+  'sp-3': 'Football',
+  'sp-4': 'Cricket',
+  'sp-5': 'Swimming',
+  'sp-6': 'Boxing',
+  'sp-7': 'Wrestling',
+  'sp-8': 'Cycling',
+  'sp-9': 'Badminton',
+  'sp-10': 'Basketball'
+};
+
+export const SPORT_ICON_MAP = {
+  'Athletics': '🏃',
+  'Weightlifting': '🏋️',
+  'Football': '⚽',
+  'Cricket': '🏏',
+  'Swimming': '🏊',
+  'Boxing': '🥊',
+  'Wrestling': '🤼',
+  'Cycling': '🚴',
+  'Badminton': '🏸',
+  'Basketball': '🏀'
+};
+
+export const getSportIcon = (sportName) => {
+  return SPORT_ICON_MAP[sportName] || '🏃';
+};
+
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
   const savedUser = JSON.parse(localStorage.getItem('playclean_user') || 'null');
+  const initialSport = savedUser?.sport || 'Athletics';
 
   const [user, setUser] = useState({
     id: savedUser?.id || '',
     name: savedUser?.name || 'Athlete',
     email: savedUser?.email || '',
     role: savedUser?.role || 'athlete',
-    sport: savedUser?.sport || 'Athletics',
-    sportIcon: savedUser?.sport === 'Football' ? '⚽' : savedUser?.sport === 'Weightlifting' ? '🏋️' : savedUser?.sport === 'Swimming' ? '🏊' : savedUser?.sport === 'Cricket' ? '🏏' : '🏃',
+    sport: initialSport,
+    sportIcon: savedUser?.sportIcon || getSportIcon(initialSport),
     weightKg: savedUser?.weightKg || 72,
     heightCm: savedUser?.heightCm || 178,
     gender: savedUser?.gender || 'Male',
@@ -49,6 +80,8 @@ export const AppProvider = ({ children }) => {
     if (p === '/scan') return 'scan';
     if (p === '/profile' || p === '/leaderboard') return 'profile';
     if (p === '/home') return 'home';
+    if (p === '/coach' || p === '/coach-dashboard' || p === '/coach_dash') return 'coach_dash';
+    if (p === '/admin' || p === '/admin-dashboard' || p === '/admin_dash') return 'admin_dash';
     return 'landing';
   };
 
@@ -61,6 +94,10 @@ export const AppProvider = ({ children }) => {
       case 'scan': return '/scan';
       case 'profile': return '/profile';
       case 'home': return '/home';
+      case 'coach_dash':
+      case 'coach': return '/coach';
+      case 'admin_dash':
+      case 'admin': return '/admin';
       case 'landing':
       default: return '/';
     }
@@ -153,16 +190,28 @@ export const AppProvider = ({ children }) => {
         if (res && res.success && res.user) {
           const u = res.user;
           const profile = u.athleteProfile || u.coachProfile || u.profile || {};
-          const sportName = profile.sport_id === 'sp-2' ? 'Weightlifting' :
-                            profile.sport_id === 'sp-3' ? 'Football' :
-                            profile.sport_id === 'sp-4' ? 'Cricket' :
-                            profile.sport_id === 'sp-5' ? 'Swimming' : 'Athletics';
-          const icon = sportName === 'Football' ? '⚽' : sportName === 'Weightlifting' ? '🏋️' : sportName === 'Swimming' ? '🏊' : sportName === 'Cricket' ? '🏏' : '🏃';
-
           const prevSaved = JSON.parse(localStorage.getItem('playclean_user') || '{}');
+          
+          const sportName = SPORT_NAME_MAP[profile.sport_id] || profile.sport_name || u.sport || prevSaved.sport || 'Athletics';
+          const icon = SPORT_ICON_MAP[sportName] || getSportIcon(sportName);
+
           const mergedAnsweredIds = Array.from(new Set([
             ...(prevSaved.answeredQuestionIds || []),
             ...(u.answeredQuestionIds || [])
+          ]));
+
+          // Extract moduleProgress cleanly from server and merge with saved
+          let serverCompleted = [];
+          if (u.moduleProgress) {
+            if (Array.isArray(u.moduleProgress.modules)) {
+              serverCompleted = u.moduleProgress.modules.filter(m => m.status === 'completed').map(m => m.id);
+            } else if (Array.isArray(u.moduleProgress)) {
+              serverCompleted = u.moduleProgress;
+            }
+          }
+          const mergedModuleProgress = Array.from(new Set([
+            ...(Array.isArray(prevSaved.moduleProgress) ? prevSaved.moduleProgress : []),
+            ...serverCompleted
           ]));
 
           const hydratedUser = {
@@ -185,7 +234,7 @@ export const AppProvider = ({ children }) => {
             answeredQuestionIds: mergedAnsweredIds,
             scenarioHistory: prevSaved.scenarioHistory || {},
             scenarioAttempts: u.scenarioAttempts || prevSaved.scenarioAttempts || [],
-            moduleProgress: u.moduleProgress || prevSaved.moduleProgress || null,
+            moduleProgress: mergedModuleProgress,
             badges: u.badges || prevSaved.badges || [],
             isLoggedIn: true
           };
@@ -249,12 +298,26 @@ export const AppProvider = ({ children }) => {
     }
 
     const profile = userData.profile || userData.athleteProfile || userData.coachProfile || {};
-    const sport = userData.sport || (profile.sport_id === 'sp-2' ? 'Weightlifting' : profile.sport_id === 'sp-3' ? 'Football' : profile.sport_id === 'sp-4' ? 'Cricket' : profile.sport_id === 'sp-5' ? 'Swimming' : 'Athletics');
-    const icon = sport === 'Football' ? '⚽' : sport === 'Weightlifting' ? '🏋️' : sport === 'Swimming' ? '🏊' : sport === 'Cricket' ? '🏏' : '🏃';
+    const sport = userData.sport || SPORT_NAME_MAP[profile.sport_id] || (userData.profile?.sport_name) || user.sport || 'Athletics';
+    const icon = SPORT_ICON_MAP[sport] || getSportIcon(sport);
 
     const mergedAnsweredIds = Array.from(new Set([
       ...(user.answeredQuestionIds || []),
       ...(userData.answeredQuestionIds || [])
+    ]));
+
+    // Extract moduleProgress cleanly from userData and merge with existing
+    let serverCompleted = [];
+    if (userData.moduleProgress) {
+      if (Array.isArray(userData.moduleProgress.modules)) {
+        serverCompleted = userData.moduleProgress.modules.filter(m => m.status === 'completed').map(m => m.id);
+      } else if (Array.isArray(userData.moduleProgress)) {
+        serverCompleted = userData.moduleProgress;
+      }
+    }
+    const mergedModuleProgress = Array.from(new Set([
+      ...(Array.isArray(user.moduleProgress) ? user.moduleProgress : []),
+      ...serverCompleted
     ]));
 
     const updated = {
@@ -265,7 +328,7 @@ export const AppProvider = ({ children }) => {
       role: userData.role || user.role,
       sport: sport,
       sportIcon: icon,
-      athleteLevel: userData.athlete_level || userData.athleteLevel || profile.athlete_level || 'State',
+      athleteLevel: userData.athlete_level || userData.athleteLevel || profile.athlete_level || user.athleteLevel || 'State',
       levelNum: profile.level_num || user.levelNum || 1,
       levelTitle: profile.level_title || user.levelTitle || 'Level 1 — Rookie',
       xp: profile.xp ?? user.xp,
@@ -274,7 +337,7 @@ export const AppProvider = ({ children }) => {
       badges: userData.badges || user.badges || [],
       answeredQuestionIds: mergedAnsweredIds,
       scenarioAttempts: userData.scenarioAttempts || user.scenarioAttempts || [],
-      moduleProgress: userData.moduleProgress || user.moduleProgress || null,
+      moduleProgress: mergedModuleProgress,
       isLoggedIn: true
     };
 
@@ -285,9 +348,8 @@ export const AppProvider = ({ children }) => {
       changeLanguage(userData.preferred_language || userData.preferredLanguage);
     }
 
-    // Determine onboarding completion: new users need onboarding, existing demo users bypass unless reset
+    // Determine onboarding completion: new users need onboarding, existing demo user bypasses unless reset
     const isOnboarded = localStorage.getItem(`playclean_onboarded_${updated.id}`) === 'true' || 
-                        localStorage.getItem('playclean_onboarded') === 'true' ||
                         (profile.sport_id && profile.athlete_level && updated.email === 'aarav@playclean.org');
 
     setShowOnboarding(!isOnboarded);
@@ -305,6 +367,7 @@ export const AppProvider = ({ children }) => {
 
   const logoutUser = () => {
     apiService.setToken(null);
+    localStorage.removeItem('playclean_token');
     localStorage.removeItem('playclean_user');
     setUser({
       id: '',
@@ -332,7 +395,7 @@ export const AppProvider = ({ children }) => {
       badges: [],
       isLoggedIn: false
     });
-    setCurrentView('landing');
+    setCurrentView('landing', true);
   };
 
   const changeLanguage = (lang) => {
@@ -522,9 +585,17 @@ export const AppProvider = ({ children }) => {
           });
         }
         setUser(prev => {
+          const currentArr = Array.isArray(prev.moduleProgress) ? prev.moduleProgress : [];
+          let serverCompleted = [];
+          if (res.user_progress && Array.isArray(res.user_progress.modules)) {
+            serverCompleted = res.user_progress.modules.filter(m => m.status === 'completed').map(m => m.id);
+          } else if (Array.isArray(res.user_progress)) {
+            serverCompleted = res.user_progress;
+          }
+          const mergedArr = Array.from(new Set([...currentArr, ...serverCompleted, moduleId]));
           const updated = {
             ...prev,
-            moduleProgress: res.user_progress || prev.moduleProgress
+            moduleProgress: mergedArr
           };
           localStorage.setItem('playclean_user', JSON.stringify(updated));
           return updated;
@@ -532,8 +603,21 @@ export const AppProvider = ({ children }) => {
         return res;
       }
     } catch (err) {
-      console.error('Failed to complete module:', err);
+      console.error('Failed to complete module via API:', err);
     }
+
+    // Fallback: Always record local module completion so progress is never lost
+    setUser(prev => {
+      const currentArr = Array.isArray(prev.moduleProgress) ? prev.moduleProgress : [];
+      const updatedArr = currentArr.includes(moduleId) ? currentArr : [...currentArr, moduleId];
+      const updated = {
+        ...prev,
+        xp: prev.xp + (options.xp_earned || 120),
+        moduleProgress: updatedArr
+      };
+      localStorage.setItem('playclean_user', JSON.stringify(updated));
+      return updated;
+    });
   };
 
   const activeSportContent = getSportContent(user);

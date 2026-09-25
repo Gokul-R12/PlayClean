@@ -4,6 +4,7 @@ import { getLocalizedText } from '../data/sportSpecificContent';
 import apiService from '../services/api';
 import confetti from 'canvas-confetti';
 import { ProgressBar } from '../components/game/ProgressBar';
+import { ActivityResultView } from '../components/game/ActivityResultView';
 import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, ArrowLeft, RefreshCw, Sparkles } from 'lucide-react';
 
 export const QuizView = () => {
@@ -198,54 +199,16 @@ export const QuizView = () => {
 
   if (isCompleted) {
     return (
-      <div className="max-w-lg mx-auto bg-white border-2 border-pc-cream rounded-3xl p-8 text-center space-y-6 shadow-soft my-8">
-        <div className="w-20 h-20 mx-auto rounded-3xl bg-pc-cream border-2 border-pc-orange flex items-center justify-center text-4xl shadow-sm">
-          🏆
-        </div>
-
-        <div>
-          <span className="text-xs uppercase font-black tracking-widest text-pc-orange font-outfit">
-            {user.sportIcon} {user.sport} {t('quiz.completed_title', 'Quest Completed')}
-          </span>
-          <h2 className="text-3xl font-black text-pc-brown font-outfit mt-1">
-            {t('quiz.great_job', 'Great Job, Champion!')}
-          </h2>
-          <p className="text-sm text-pc-brown-soft mt-2">
-            {t('quiz.scored_text', 'You scored')} <strong className="text-pc-brown">{score}</strong> {t('quiz.out_of', 'out of')} {rawQuestions.length} {t('quiz.correctly', 'questions correctly and earned')} <span className="text-pc-orange font-black">+{score * 100} XP</span>!
-          </p>
-        </div>
-
-        <div className="bg-pc-cream/40 p-4 rounded-2xl border border-[#e3d1b8] text-left text-xs space-y-2">
-          <div className="flex justify-between">
-            <span className="text-pc-brown-soft font-medium">{t('quiz.accuracy', 'Accuracy')}:</span>
-            <span className="font-bold font-outfit text-pc-brown">{Math.round((score / Math.max(1, rawQuestions.length)) * 100)}%</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-pc-brown-soft font-medium">{t('quiz.sport_discipline', 'Sport Discipline')}:</span>
-            <span className="font-bold font-outfit text-pc-orange-dark">{user.sportIcon} {user.sport}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-pc-brown-soft font-medium">{t('quiz.rule_grounding', 'Rule Grounding')}:</span>
-            <span className="font-bold font-outfit text-pc-brown">WADA / NADA 2026 Code</span>
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            onClick={handleRestart}
-            className="flex-1 bg-white hover:bg-pc-cream/50 text-pc-brown font-bold font-outfit py-3 rounded-2xl flex items-center justify-center space-x-2 text-xs border-2 border-pc-cream transition-all cursor-pointer uppercase tracking-wider"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>{t('quiz.try_again', 'Try Again')}</span>
-          </button>
-          <button
-            onClick={() => setCurrentView('home')}
-            className="flex-1 bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit py-3 rounded-2xl text-xs uppercase tracking-wider transition-all shadow-soft cursor-pointer"
-          >
-            {t('quiz.back_dashboard', 'Back to Home')}
-          </button>
-        </div>
-      </div>
+      <ActivityResultView
+        score={score}
+        total={rawQuestions.length}
+        moduleTitle="Anti-Doping Practice Drill"
+        sport={user.sport}
+        sportIcon={user.sportIcon}
+        streak={user.streak || 1}
+        onRetry={handleRestart}
+        onContinue={() => setCurrentView('journey')}
+      />
     );
   }
 
