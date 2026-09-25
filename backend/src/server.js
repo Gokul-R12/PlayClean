@@ -80,3 +80,4 @@ if (isMainModule && process.env.NODE_ENV !== 'test') {
 export default app;
 export { app };
 
+// Triggering a restart
