@@ -73,6 +73,24 @@ const handleScanCheck = async (req, res) => {
       if (bRes && bRes.awarded) newlyUnlockedBadge = bRes.badge;
     }
 
+    const playerSport = req.body.sport || req.user?.sport || 'General Athletics';
+    
+    // Generate detailed description, suggestion, and intake level based on sport
+    const detailedDescription = matchedProduct 
+      ? `This is a widely used ${matchedProduct.category || 'supplement/medicine'}. Primarily formulated with ${matchedProduct.active_ingredients || 'active ingredients'}. ${matchedProduct.description || ''}`
+      : `We could not find an exact match for this product in our verified database. If you scanned a label, the text might have been unclear. Please carefully check the active ingredients manually or consult a sports physician before use.`;
+
+    let suggestion = '';
+    let intakeLevel = '';
+
+    if (riskCategory === 'Potentially Prohibited') {
+      suggestion = `Avoid using this product as it contains prohibited substances. Consult a sports physician to apply for a TUE if medically necessary for ${playerSport}.`;
+      intakeLevel = `0mg (Strictly prohibited for ${playerSport} athletes)`;
+    } else {
+      suggestion = `This product does not appear to contain explicitly prohibited substances. However, always consult your team doctor before taking any supplements, especially during ${playerSport} training or competition.`;
+      intakeLevel = `Use standard medical dosage as prescribed. Consult physician for optimal intake during ${playerSport} activities.`;
+    }
+
     res.json({
       success: true,
       query_text: queryText,
@@ -80,6 +98,10 @@ const handleScanCheck = async (req, res) => {
       detected_ingredients: matchedProduct ? matchedProduct.active_ingredients : 'Extracted from OCR label analysis',
       risk_category: riskCategory,
       matched_substances: matchedSubstanceDetails,
+      detailed_description: detailedDescription,
+      suggestion: suggestion,
+      intake_level: intakeLevel,
+      sport_context: playerSport,
       disclaimer: MANDATORY_DISCLAIMER,
       verification_source: 'WADA/NADA 2026 Verified Substance Database',
       last_updated: '2026-01-01',

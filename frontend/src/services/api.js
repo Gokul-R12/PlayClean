@@ -1,7 +1,7 @@
 // PlayClean API Client Service
 // End-to-end typed-by-convention REST client with explicit offline handling
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || `http://${window.location.hostname}:5000/api`).replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(message, status = 500, data = null, isOffline = false) {
@@ -317,8 +317,8 @@ export const apiService = {
 
   // Scanner & OCR
   scanner: {
-    check({ scanned_text, medicine_name }) {
-      return apiService.post('/scanner/check', { scanned_text, medicine_name });
+    check(data) {
+      return apiService.post('/scanner/check', data);
     },
     getHistory() {
       return apiService.get('/scanner/history');
