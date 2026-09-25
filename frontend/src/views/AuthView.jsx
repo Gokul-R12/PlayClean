@@ -10,19 +10,24 @@ import { Toast } from '../components/ui/Toast';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { AnimatePresence, motion } from 'framer-motion';
 
-const InputField = ({ icon: Icon, type, name, placeholder, value, onChange, required = true }) => (
+const InputField = ({ id, icon: Icon, type, name, placeholder, value, onChange, required = true, autoComplete, ...rest }) => (
   <div className="relative">
-    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-      <Icon className="h-4 w-4 text-pc-brown-soft" />
-    </div>
+    {Icon && (
+      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+        <Icon className="h-4 w-4 text-pc-brown-soft" />
+      </div>
+    )}
     <input
+      id={id || name}
       type={type}
       name={name}
       required={required}
       value={value}
       onChange={onChange}
       placeholder={placeholder}
+      autoComplete={autoComplete}
       className="block w-full pl-10 pr-3.5 py-3 border-2 border-pc-cream rounded-xl bg-white text-pc-brown text-sm placeholder-gray-400 focus:outline-none focus:border-pc-orange transition-colors"
+      {...rest}
     />
   </div>
 );
@@ -158,42 +163,50 @@ export const AuthView = ({ mode }) => {
                   className="space-y-3.5"
                 >
                   <div>
-                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                    <label htmlFor="reg-full-name" className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
                       {t('auth.name', 'Name')}
                     </label>
                     <InputField 
+                      id="reg-full-name"
                       icon={User} type="text" name="full_name" 
                       placeholder="Full Name" value={formData.full_name} onChange={handleChange} 
+                      autoComplete="name"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                    <label htmlFor="reg-email" className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
                       {t('auth.email', 'Email')}
                     </label>
                     <InputField 
+                      id="reg-email"
                       icon={Mail} type="email" name="email" 
                       placeholder="athlete@example.com" value={formData.email} onChange={handleChange} 
+                      autoComplete="email"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                    <label htmlFor="reg-password" className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
                       {t('auth.password', 'Password')}
                     </label>
                     <InputField 
+                      id="reg-password"
                       icon={Lock} type="password" name="password" 
                       placeholder="Minimum 6 characters" value={formData.password} onChange={handleChange} 
+                      autoComplete="new-password"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                    <label htmlFor="reg-confirm-password" className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
                       {t('auth.confirmPassword', 'Confirm Password')}
                     </label>
                     <InputField 
+                      id="reg-confirm-password"
                       icon={Lock} type="password" name="confirm_password" 
                       placeholder="Confirm your password" value={formData.confirm_password} onChange={handleChange} 
+                      autoComplete="new-password"
                     />
                   </div>
 
@@ -224,22 +237,26 @@ export const AuthView = ({ mode }) => {
                   className="space-y-4"
                 >
                   <div>
-                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                    <label htmlFor="login-email" className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
                       {t('auth.email', 'Email')}
                     </label>
                     <InputField 
+                      id="login-email"
                       icon={Mail} type="email" name="email" 
                       placeholder="athlete@playclean.org" value={formData.email} onChange={handleChange} 
+                      autoComplete="email"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
+                    <label htmlFor="login-password" className="block text-[11px] font-bold font-outfit uppercase tracking-wider text-pc-brown mb-1">
                       {t('auth.password', 'Password')}
                     </label>
                     <InputField 
+                      id="login-password"
                       icon={Lock} type="password" name="password" 
                       placeholder="Enter your password" value={formData.password} onChange={handleChange} 
+                      autoComplete="current-password"
                     />
                   </div>
 

@@ -2,13 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../store/AppContext';
 import apiService from '../services/api';
 import { ProgressBar } from '../components/game/ProgressBar';
-import { BookOpen, CheckCircle2, Lock, Play, Award, Sparkles, ChevronRight, Check, X } from 'lucide-react';
+import { BookOpen, CheckCircle2, Lock, Play, Award, Sparkles, ChevronRight, Check, X, RotateCcw, Gamepad2 } from 'lucide-react';
+import { ModuleActivityPlayer } from '../components/game/ModuleActivityPlayer';
+import { getModuleGameData } from '../data/moduleActivities';
 
 export const LearningMapView = () => {
   const { user, setCurrentView, completeLearningModule, t } = useApp();
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeModuleModal, setActiveModuleModal] = useState(null);
+  const [activeGameModule, setActiveGameModule] = useState(null);
   const [completingId, setCompletingId] = useState(null);
   const [completionSuccess, setCompletionSuccess] = useState(null);
   const [groundedLesson, setGroundedLesson] = useState(null);
@@ -17,6 +20,43 @@ export const LearningMapView = () => {
   useEffect(() => {
     fetchModules();
   }, []);
+
+  const handlePlayGame = (node) => {
+    const game = getModuleGameData(node.id, user.sport);
+    setActiveGameModule(game);
+  };
+
+  const handleCompleteActiveGame = async ({ moduleId, xpEarned, accuracy }) => {
+    try {
+      const res = await completeLearningModule(moduleId, {
+        xp_earned: xpEarned,
+        score: accuracy,
+        completed_via: 'gamified_activity_run'
+      });
+
+      setModules(prev => {
+        const updated = prev.map(m => {
+          if (m.id === moduleId) return { ...m, status: 'completed' };
+          return m;
+        });
+
+        const nextIdx = updated.findIndex(m => m.id === moduleId) + 1;
+        if (nextIdx < updated.length && updated[nextIdx].status === 'locked') {
+          updated[nextIdx].status = 'current';
+        }
+        return updated;
+      });
+
+      const currentMod = modules.find(m => m.id === moduleId);
+      setCompletionSuccess({
+        title: currentMod?.title || 'Anti-Doping Activity',
+        xp: xpEarned,
+        badges: res?.updated_athlete?.newly_unlocked_badges || []
+      });
+    } catch (err) {
+      console.warn('Could not complete module via game:', err);
+    }
+  };
 
   const openStudyModal = async (node) => {
     setActiveModuleModal(node);
@@ -43,8 +83,16 @@ export const LearningMapView = () => {
     try {
       setLoading(true);
       const res = await apiService.athlete.getModules();
+      const completedFromProfile = Array.isArray(user.moduleProgress) ? user.moduleProgress : [];
       if (res && res.success && res.modules) {
-        setModules(res.modules);
+        const synced = res.modules.map((m, idx) => {
+          const isDone = m.status === 'completed' || completedFromProfile.includes(m.id);
+          let status = 'locked';
+          if (isDone) status = 'completed';
+          else if (idx === 0 || completedFromProfile.includes(res.modules[idx - 1]?.id)) status = 'current';
+          return { ...m, status };
+        });
+        setModules(synced);
       } else {
         fallbackModules();
       }
@@ -58,19 +106,21 @@ export const LearningMapView = () => {
 
   const fallbackModules = () => {
     const defaultList = [
-      { id: 'mod-1', slug: 'strict_liability', order: 1, title: 'Anti-Doping Basics & Strict Liability', desc: 'Strict Liability principle & athlete personal duty under NADA India Code', topic: 'strict_liability', authority: 'NADA India Anti-Doping Rules 2021', xp_reward: 100, lessons_count: 3 },
-      { id: 'mod-2', slug: 'prohibited_list', order: 2, title: '2026 Prohibited List & In-Competition Bans', desc: 'Categories S0 to S9: stimulants, anabolic agents, cannabinoids, and in-competition rules', topic: 'prohibited_list', authority: 'WADA 2026 Prohibited List', xp_reward: 120, lessons_count: 4 },
-      { id: 'mod-3', slug: 'medicine_safety', order: 3, title: 'Everyday Medicine Safety & Cross-Contamination', desc: 'Cold capsules, pain relievers, decongestants, and supplement contamination risks', topic: 'medicine_safety', authority: 'WADA Athlete Advisory 2026', xp_reward: 140, lessons_count: 3 },
-      { id: 'mod-4', slug: 'tue_process', order: 4, title: 'Therapeutic Use Exemptions (TUE) Protocol', desc: 'Medical necessity documentation, 21-day standard application, and retroactive emergency TUE', topic: 'tue', authority: 'NADA TUE Guidelines', xp_reward: 150, lessons_count: 3 },
-      { id: 'mod-5', slug: 'testing_procedures', order: 5, title: 'Doping Control: Sample Collection & Rights', desc: 'DCO notification, urine & blood collection, athlete rights, and sample tamper seals', topic: 'testing', authority: 'WADA ISTI 2026', xp_reward: 180, lessons_count: 4 }
+      { id: 'mod-1', slug: 'strict_liability', order: 1, title: 'Anti-Doping Basics', gameplay_title: 'Meet the Rules', desc: 'Strict Liability principle & athlete personal duty under NADA India Code', topic: 'strict_liability', authority: 'NADA India Anti-Doping Rules 2021', xp_reward: 120, lessons_count: 4 },
+      { id: 'mod-2', slug: 'prohibited_list', order: 2, title: 'Prohibited Substances', gameplay_title: 'Spot the Risk', desc: 'Visual identification game spotting high-risk items and stimulants', topic: 'prohibited_list', authority: 'WADA 2026 Prohibited List', xp_reward: 130, lessons_count: 4 },
+      { id: 'mod-3', slug: 'medicine_safety', order: 3, title: 'Medicine Safety & OCR', gameplay_title: 'The Medicine Check', desc: 'Interactive scan, analyze, and decide investigation with OCR', topic: 'medicine_safety', authority: 'WADA Athlete Advisory 2026', xp_reward: 140, lessons_count: 3 },
+      { id: 'mod-4', slug: 'supplements', order: 4, title: 'Supplements & Contamination', gameplay_title: 'Supplement Detective', desc: 'Inspect supplement labels, uncover hidden DMAA, and identify risks', topic: 'supplements', authority: 'Informed Sport & WADA Advisory', xp_reward: 140, lessons_count: 3 },
+      { id: 'mod-5', slug: 'tue_process', order: 5, title: 'TUE & Medical Situations', gameplay_title: "Coach's Decision", desc: 'Branching scenario making critical medical decisions and seeing consequences', topic: 'tue', authority: 'NADA TUE Guidelines', xp_reward: 150, lessons_count: 3 },
+      { id: 'mod-6', slug: 'testing_procedures', order: 6, title: 'Testing & Athlete Responsibilities', gameplay_title: 'Competition Day', desc: 'Mini-game stepping through competition day, chaperone, sample collection & DCF', topic: 'testing', authority: 'WADA ISTI 2026', xp_reward: 160, lessons_count: 4 },
+      { id: 'mod-7', slug: 'clean_champion', order: 7, title: 'Final Challenge', gameplay_title: 'Clean Champion Run', desc: 'Fast-paced mission combining speed identification, missing words, and scenario pledge', topic: 'clean_champion', authority: 'PlayClean Championship Code', xp_reward: 200, lessons_count: 4 }
     ];
 
-    const completedFromProfile = user.moduleProgress || [];
+    const completedFromProfile = Array.isArray(user.moduleProgress) ? user.moduleProgress : [];
     const formatted = defaultList.map((m, idx) => {
-      const isDone = completedFromProfile.includes(m.id) || idx === 0;
+      const isDone = completedFromProfile.includes(m.id);
       let status = 'locked';
       if (isDone) status = 'completed';
-      else if (idx === 0 || completedFromProfile.includes(defaultList[idx - 1]?.id) || idx === 1) status = 'current';
+      else if (idx === 0 || completedFromProfile.includes(defaultList[idx - 1]?.id)) status = 'current';
 
       return {
         ...m,
@@ -86,7 +136,7 @@ export const LearningMapView = () => {
     setCompletingId(node.id);
     try {
       const res = await completeLearningModule(node.id, {
-        xp_earned: node.xp_reward || 100,
+        xp_earned: node.xp_reward || 120,
         completed_via: 'grounded_study_node'
       });
 
@@ -105,7 +155,7 @@ export const LearningMapView = () => {
 
       setCompletionSuccess({
         title: node.title,
-        xp: node.xp_reward || 100,
+        xp: node.xp_reward || 120,
         badges: res?.updated_athlete?.newly_unlocked_badges || []
       });
       setActiveModuleModal(null);
@@ -118,6 +168,16 @@ export const LearningMapView = () => {
 
   const completedCount = modules.filter(m => m.status === 'completed').length;
   const progressPercent = modules.length > 0 ? Math.round((completedCount / modules.length) * 100) : 0;
+
+  if (activeGameModule) {
+    return (
+      <ModuleActivityPlayer
+        moduleData={activeGameModule}
+        onClose={() => setActiveGameModule(null)}
+        onCompleteModule={handleCompleteActiveGame}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto pb-12">
@@ -217,8 +277,7 @@ export const LearningMapView = () => {
               {/* Node Card */}
               <div 
                 onClick={() => {
-                  if (isCurrent) openStudyModal(node);
-                  else if (isCompleted) setCurrentView('quiz');
+                  if (isCurrent || isCompleted) handlePlayGame(node);
                 }}
                 className={`p-5 rounded-3xl border-2 transition-all ${
                   isCompleted ? 'bg-white border-pc-cream hover:border-pc-orange/50 cursor-pointer shadow-soft' :
@@ -227,12 +286,17 @@ export const LearningMapView = () => {
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-2 flex-wrap gap-y-1">
                     <span className="text-[10px] font-black uppercase tracking-widest text-pc-orange">
                       {t('map.module', 'Module')} 0{index + 1}
                     </span>
+                    {node.gameplay_title && (
+                      <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-pc-orange/10 text-pc-orange-dark border border-pc-orange/25">
+                        🎮 {node.gameplay_title}
+                      </span>
+                    )}
                     {node.authority && (
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-pc-cream text-pc-brown-soft border border-[#e3d1b8]">
+                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-pc-cream text-pc-brown-soft border border-[#e3d1b8] hidden sm:inline-block">
                         {node.authority}
                       </span>
                     )}
@@ -247,9 +311,9 @@ export const LearningMapView = () => {
                       </span>
                     )}
                   </div>
-                  <span className="text-xs font-bold text-pc-brown-soft flex items-center space-x-1">
+                  <span className="text-xs font-bold text-pc-brown-soft flex items-center space-x-1 shrink-0">
                     <Award className="w-3.5 h-3.5 text-pc-orange" />
-                    <span className="text-pc-orange font-black">+{node.xp_reward || 100} XP</span>
+                    <span className="text-pc-orange font-black">+{node.xp_reward || 120} XP</span>
                   </span>
                 </div>
 
@@ -260,22 +324,48 @@ export const LearningMapView = () => {
                 <div className="mt-4 pt-3 border-t border-pc-cream flex items-center justify-between text-xs">
                   <span className="text-pc-brown-soft font-medium">Topic: <strong className="text-pc-brown">{node.topic || 'General'}</strong></span>
                   {isCurrent && (
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openStudyModal(node);
-                      }}
-                      className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit text-xs shadow-xs transition-transform active:scale-95 cursor-pointer uppercase tracking-wider"
-                    >
-                      <span>Study & Complete</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center space-x-2">
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openStudyModal(node);
+                        }}
+                        className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl border border-pc-cream bg-white hover:bg-pc-cream text-pc-brown-soft font-bold text-xs shadow-xs cursor-pointer transition-colors"
+                        title="Read Grounded Study Notes"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Notes</span>
+                      </button>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePlayGame(node);
+                        }}
+                        className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-pc-orange hover:bg-pc-orange-dark text-white font-black font-outfit text-xs shadow-xs transition-transform active:scale-95 cursor-pointer uppercase tracking-wider"
+                      >
+                        <Gamepad2 className="w-3.5 h-3.5" />
+                        <span>Play Challenge</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   )}
                   {isCompleted && (
-                    <span className="text-green-700 font-bold flex items-center space-x-1 font-outfit">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Mastered</span>
-                    </span>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-green-700 font-bold flex items-center space-x-1 font-outfit">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Mastered</span>
+                      </span>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePlayGame(node);
+                        }}
+                        className="inline-flex items-center space-x-1 px-3 py-1 rounded-xl border border-pc-cream bg-pc-cream/40 hover:bg-pc-cream text-pc-orange-dark font-bold text-[11px] cursor-pointer transition-colors"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Replay</span>
+                      </button>
+                    </div>
                   )}
                   {isLocked && (
                     <span className="text-pc-brown-soft/70 font-semibold flex items-center space-x-1 text-[11px]">
@@ -389,15 +479,17 @@ export const LearningMapView = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-3 border-t border-pc-cream">
+            <div className="flex items-center justify-between pt-3 border-t border-pc-cream gap-2">
               <button
                 onClick={() => {
+                  const target = activeModuleModal;
                   setActiveModuleModal(null);
-                  setCurrentView('quiz');
+                  handlePlayGame(target);
                 }}
-                className="px-4 py-2.5 rounded-xl border-2 border-pc-cream text-pc-brown-soft hover:text-pc-brown text-xs font-bold font-outfit uppercase tracking-wider transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-pc-cream border border-[#e3d1b8] text-pc-orange-dark hover:bg-pc-cream/80 text-xs font-black font-outfit uppercase tracking-wider transition-colors cursor-pointer flex items-center space-x-1.5"
               >
-                Practice Quiz on Topic
+                <Gamepad2 className="w-4 h-4" />
+                <span>Play Game Challenge</span>
               </button>
 
               <button
@@ -409,7 +501,7 @@ export const LearningMapView = () => {
                   <span>Recording Progress...</span>
                 ) : (
                   <>
-                    <span>Complete & Claim +{activeModuleModal.xp_reward || 100} XP</span>
+                    <span>Complete & Claim +{activeModuleModal.xp_reward || 120} XP</span>
                     <Sparkles className="w-3.5 h-3.5" />
                   </>
                 )}
