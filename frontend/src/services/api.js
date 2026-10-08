@@ -320,6 +320,9 @@ export const apiService = {
     check(data) {
       return apiService.post('/scanner/check', data);
     },
+    checkBarcode(data) {
+      return apiService.post('/scanner/barcode', data);
+    },
     getHistory() {
       return apiService.get('/scanner/history');
     }

@@ -20,7 +20,7 @@ class DatabaseStore {
     this.scan_results = [];
     this.audit_logs = [];
     this.module_progress = [];
-    
+
     this.seedDefaults();
   }
 
@@ -183,6 +183,126 @@ class DatabaseStore {
         health_risks: 'Bradycardia, bronchospasm, severe hypotension',
         last_verified: '2026-01-01',
         official_source: 'WADA 2026 Prohibited List P1'
+      },
+      {
+        id: 'sub-9',
+        name: 'Testosterone',
+        category: 'Anabolic Agents',
+        description: 'Endogenous anabolic androgenic steroid. Prohibited at ALL times.',
+        wada_code: 'S1.1',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: true,
+        specified_substance: false,
+        common_brand_names: 'AndroGel, Testoviron, Sustanon',
+        medical_uses: 'Hypogonadism, delayed puberty',
+        health_risks: 'Liver damage, cardiovascular disease, psychiatric disorders',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S1'
+      },
+      {
+        id: 'sub-10',
+        name: 'Stanozolol',
+        category: 'Anabolic Agents',
+        description: 'Synthetic anabolic-androgenic steroid. Prohibited at ALL times.',
+        wada_code: 'S1.1',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: true,
+        specified_substance: false,
+        common_brand_names: 'Winstrol, Menabol',
+        medical_uses: 'Hereditary angioedema',
+        health_risks: 'Liver toxicity, cholesterol changes, cardiovascular issues',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S1'
+      },
+      {
+        id: 'sub-11',
+        name: 'Human Growth Hormone (hGH)',
+        category: 'Peptide Hormones & Growth Factors',
+        description: 'Peptide hormone that stimulates growth. Prohibited at ALL times.',
+        wada_code: 'S2.2',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: true,
+        specified_substance: false,
+        common_brand_names: 'Genotropin, Humatrope, Norditropin',
+        medical_uses: 'Growth hormone deficiency',
+        health_risks: 'Acromegaly, diabetes, joint pain, edema',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S2'
+      },
+      {
+        id: 'sub-12',
+        name: 'Tetrahydrocannabinol (THC)',
+        category: 'Cannabinoids',
+        description: 'Primary psychoactive component of cannabis. Prohibited IN-COMPETITION.',
+        wada_code: 'S8',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: false,
+        specified_substance: true,
+        common_brand_names: 'Cannabis, Marijuana, Hashish',
+        medical_uses: 'Chronic pain, nausea, multiple sclerosis spasticity',
+        health_risks: 'Cognitive impairment, respiratory issues, addiction',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S8'
+      },
+      {
+        id: 'sub-13',
+        name: 'Cocaine',
+        category: 'Stimulants',
+        description: 'Powerful central nervous system stimulant. Prohibited IN-COMPETITION.',
+        wada_code: 'S6.a',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: false,
+        specified_substance: false,
+        common_brand_names: 'Crack, Coke',
+        medical_uses: 'Local anesthesia (rarely)',
+        health_risks: 'Cardiovascular emergencies, addiction, neurological issues',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S6'
+      },
+      {
+        id: 'sub-14',
+        name: 'Hydrochlorothiazide',
+        category: 'Diuretics & Masking Agents',
+        description: 'Thiazide diuretic. Prohibited at ALL times.',
+        wada_code: 'S5',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: true,
+        specified_substance: true,
+        common_brand_names: 'Aquazide, Microzide',
+        medical_uses: 'Hypertension, edema',
+        health_risks: 'Dehydration, electrolyte imbalance',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S5'
+      },
+      {
+        id: 'sub-15',
+        name: 'Amphetamine',
+        category: 'Stimulants',
+        description: 'Central nervous system stimulant. Prohibited IN-COMPETITION.',
+        wada_code: 'S6.a',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: false,
+        specified_substance: false,
+        common_brand_names: 'Adderall, Dexedrine',
+        medical_uses: 'ADHD, narcolepsy',
+        health_risks: 'Cardiovascular issues, psychiatric disorders, addiction',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S6'
+      },
+      {
+        id: 'sub-16',
+        name: 'Insulin',
+        category: 'Metabolic Modulators',
+        description: 'Hormone that regulates carbohydrate metabolism. Prohibited at ALL times.',
+        wada_code: 'S4.4',
+        is_prohibited_in_competition: true,
+        is_prohibited_out_of_competition: true,
+        specified_substance: true,
+        common_brand_names: 'Humulin, Novolin, Lantus',
+        medical_uses: 'Diabetes mellitus',
+        health_risks: 'Hypoglycemia, coma, death',
+        last_verified: '2026-01-01',
+        official_source: 'WADA 2026 Prohibited List S4'
       }
     ];
 
@@ -195,6 +315,7 @@ class DatabaseStore {
         manufacturer: 'Sun Pharma',
         risk_category: 'Potentially Prohibited',
         matched_substance_id: 'sub-1',
+        barcode: '8901138300261', // standard dummy EAN-13
         notes: 'Contains Pseudoephedrine. Prohibited in-competition if urine threshold exceeded. Check for TUE or alternative.'
       },
       {
@@ -204,6 +325,7 @@ class DatabaseStore {
         manufacturer: 'Sanofi',
         risk_category: 'Potentially Prohibited',
         matched_substance_id: 'sub-3',
+        barcode: '8901138300262',
         notes: 'Contains Furosemide (Diuretic). Prohibited at ALL times without TUE.'
       },
       {
@@ -213,6 +335,7 @@ class DatabaseStore {
         manufacturer: 'Cipla',
         risk_category: 'Requires Verification',
         matched_substance_id: 'sub-4',
+        barcode: '8901138300263',
         notes: 'Permitted by inhalation up to 1600 mcg/24h in divided doses. Exceeding limit requires TUE.'
       },
       {
@@ -222,6 +345,7 @@ class DatabaseStore {
         manufacturer: 'GSK',
         risk_category: 'No Relevant Match Found',
         matched_substance_id: null,
+        barcode: '8901138300264',
         notes: 'Paracetamol is NOT on the WADA Prohibited List. Safe regarding anti-doping when unadulterated.'
       },
       {
@@ -231,7 +355,98 @@ class DatabaseStore {
         manufacturer: 'Macleods',
         risk_category: 'Potentially Prohibited',
         matched_substance_id: 'sub-5',
+        barcode: '8901138300265',
         notes: 'Oral corticosteroid prohibited in-competition. TUE required for in-competition use.'
+      },
+      {
+        id: 'med-6',
+        product_name: 'Adderall 20mg',
+        active_ingredients: 'Amphetamine salts 20mg',
+        manufacturer: 'Teva',
+        risk_category: 'Potentially Prohibited',
+        matched_substance_id: 'sub-15',
+        barcode: '8901138300266',
+        notes: 'Stimulant used for ADHD. Prohibited in-competition. TUE required.'
+      },
+      {
+        id: 'med-7',
+        product_name: 'Aquazide 12.5mg',
+        active_ingredients: 'Hydrochlorothiazide 12.5mg',
+        manufacturer: 'Sun Pharma',
+        risk_category: 'Potentially Prohibited',
+        matched_substance_id: 'sub-14',
+        barcode: '8901138300267',
+        notes: 'Diuretic prohibited at all times. TUE required.'
+      },
+      {
+        id: 'med-8',
+        product_name: 'Sustanon 250',
+        active_ingredients: 'Testosterone Propionate, Phenylpropionate, Isocaproate, Decanoate',
+        manufacturer: 'Organon',
+        risk_category: 'Potentially Prohibited',
+        matched_substance_id: 'sub-9',
+        barcode: '8901138300268',
+        notes: 'Anabolic steroid prohibited at all times.'
+      },
+      {
+        id: 'med-9',
+        product_name: 'Lantus Injection',
+        active_ingredients: 'Insulin Glargine',
+        manufacturer: 'Sanofi',
+        risk_category: 'Potentially Prohibited',
+        matched_substance_id: 'sub-16',
+        barcode: '8901138300269',
+        notes: 'Metabolic modulator prohibited at all times. TUE required for diabetes.'
+      },
+      {
+        id: 'med-10',
+        product_name: 'Winstrol 50mg',
+        active_ingredients: 'Stanozolol 50mg',
+        manufacturer: 'Winthrop',
+        risk_category: 'Potentially Prohibited',
+        matched_substance_id: 'sub-10',
+        barcode: '8901138300270',
+        notes: 'Anabolic steroid prohibited at all times.'
+      },
+      {
+        id: 'med-11',
+        product_name: 'Corex Syrup',
+        active_ingredients: 'Chlorpheniramine Maleate, Codeine Phosphate',
+        manufacturer: 'Pfizer',
+        risk_category: 'Potentially Prohibited',
+        matched_substance_id: null,
+        barcode: '8901138300271',
+        notes: 'Contains Codeine, a narcotic which is prohibited in-competition.'
+      },
+      {
+        id: 'med-12',
+        product_name: 'Dolo 650',
+        active_ingredients: 'Paracetamol 650mg',
+        manufacturer: 'Micro Labs',
+        risk_category: 'No Relevant Match Found',
+        matched_substance_id: null,
+        barcode: '8901138300272',
+        notes: 'Paracetamol is NOT on the WADA Prohibited List. Safe to use.'
+      },
+      {
+        id: 'med-13',
+        product_name: 'Benadryl Cough Syrup',
+        active_ingredients: 'Diphenhydramine, Ammonium Chloride, Sodium Citrate',
+        manufacturer: 'J&J',
+        risk_category: 'No Relevant Match Found',
+        matched_substance_id: null,
+        barcode: '8901138300273',
+        notes: 'These ingredients are generally not prohibited, but always verify current WADA list.'
+      },
+      {
+        id: 'med-14',
+        product_name: 'Genotropin Pen',
+        active_ingredients: 'Somatropin (rDNA origin) for injection',
+        manufacturer: 'Pfizer',
+        risk_category: 'Potentially Prohibited',
+        matched_substance_id: 'sub-11',
+        barcode: '8901138300274',
+        notes: 'Human Growth Hormone (hGH) is prohibited at all times.'
       }
     ];
 

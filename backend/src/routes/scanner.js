@@ -113,9 +113,107 @@ const handleScanCheck = async (req, res) => {
   }
 };
 
+// Barcode Data & Description Handler
+const handleBarcodeScan = async (req, res) => {
+  try {
+    const { barcode, description } = req.body;
+    const userId = req.user.id;
+
+    if (!barcode) {
+      return res.status(400).json({ success: false, message: 'Please provide barcode data' });
+    }
+
+    const queryText = (description || '').trim().toLowerCase();
+
+    // 1. Search database for direct product match based on description
+    let matchedProducts = [];
+    if (queryText) {
+      matchedProducts = await repository.medicines.findMatching(queryText);
+    }
+    const matchedProduct = matchedProducts[0] || null;
+
+    // 2. Search substances for matching prohibited active ingredients
+    const directSubstances = await repository.substances.getAll({ search: queryText });
+    const matchedSubstances = [...directSubstances];
+
+    let riskCategory = 'Requires Verification (No Exact Match in Database)';
+    const matchedSubstanceDetails = [];
+
+    if (matchedProduct) {
+      riskCategory = matchedProduct.risk_category || 'Requires Verification';
+      if (matchedProduct.matched_substance_id) {
+        const sub = await repository.substances.findById(matchedProduct.matched_substance_id);
+        if (sub) matchedSubstances.push(sub);
+      }
+    }
+
+    if (matchedSubstances.length > 0) {
+      const hasStrictProhibited = matchedSubstances.some(s => s.is_prohibited_in_competition || s.is_prohibited_out_of_competition);
+      riskCategory = hasStrictProhibited ? 'Potentially Prohibited' : 'Requires Verification';
+
+      const uniqueIds = new Set();
+      matchedSubstances.forEach(s => {
+        if (!uniqueIds.has(s.id)) {
+          uniqueIds.add(s.id);
+          matchedSubstanceDetails.push(s);
+        }
+      });
+    }
+
+    // Save scan result to audit history
+    const scanRecord = {
+      id: 'scan-bc-' + Date.now(),
+      user_id: userId,
+      scanned_text: `Barcode: ${barcode} | Desc: ${queryText}`,
+      extracted_medicine_name: matchedProduct ? matchedProduct.product_name : 'Unknown Product (Barcode)',
+      risk_category: riskCategory,
+      matching_substances: JSON.stringify(matchedSubstanceDetails.map(s => s.name)),
+      disclaimer_accepted: true,
+      created_at: new Date()
+    };
+    await repository.scans.recordScan(scanRecord);
+
+    const playerSport = req.body.sport || req.user?.sport || 'General Athletics';
+    
+    const detailedDescription = matchedProduct 
+      ? `Barcode matched to widely used ${matchedProduct.category || 'supplement/medicine'}. Primarily formulated with ${matchedProduct.active_ingredients || 'active ingredients'}. ${matchedProduct.description || ''}`
+      : `No exact match found for this barcode/description. Please carefully check active ingredients manually.`;
+
+    let suggestion = '';
+    let intakeLevel = '';
+
+    if (riskCategory === 'Potentially Prohibited') {
+      suggestion = `Avoid using this product. Consult a sports physician to apply for a TUE if medically necessary for ${playerSport}.`;
+      intakeLevel = `0mg (Strictly prohibited for ${playerSport} athletes)`;
+    } else {
+      suggestion = `Always consult your team doctor before taking any supplements, especially during ${playerSport} training or competition.`;
+      intakeLevel = `Use standard medical dosage as prescribed. Consult physician for optimal intake during ${playerSport} activities.`;
+    }
+
+    res.json({
+      success: true,
+      barcode: barcode,
+      query_text: queryText,
+      detected_medicine_name: scanRecord.extracted_medicine_name,
+      detected_ingredients: matchedProduct ? matchedProduct.active_ingredients : 'Not identified',
+      risk_category: riskCategory,
+      matched_substances: matchedSubstanceDetails,
+      detailed_description: detailedDescription,
+      suggestion: suggestion,
+      intake_level: intakeLevel,
+      sport_context: playerSport,
+      disclaimer: MANDATORY_DISCLAIMER
+    });
+  } catch (error) {
+    console.error('Barcode check error:', error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // Mount scanner verification under both /check and /analyze
 router.post('/check', authenticateToken, handleScanCheck);
 router.post('/analyze', authenticateToken, handleScanCheck);
+router.post('/barcode', authenticateToken, handleBarcodeScan);
 
 // Scan History
 router.get('/history', authenticateToken, async (req, res) => {

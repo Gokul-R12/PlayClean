@@ -1,15 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../store/AppContext';
-import { Camera, Upload, Search, AlertTriangle, CheckCircle2, RefreshCw, Info, ExternalLink, History, FileText, Check, Sparkles, X, ArrowLeft } from 'lucide-react';
+import { Camera, Upload, Search, AlertTriangle, CheckCircle2, RefreshCw, Info, ExternalLink, History, FileText, Check, Sparkles, X, ArrowLeft, Barcode } from 'lucide-react';
 import apiService from '../services/api';
 import Tesseract from 'tesseract.js';
 import { ProgressBar } from '../components/game/ProgressBar';
 
 export const ScannerView = () => {
   const { t, user, setCurrentView } = useApp();
-  const [scanMode, setScanMode] = useState('camera'); // camera | file | manual | history
+  const [scanMode, setScanMode] = useState('camera'); // camera | file | barcode | manual | history
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [manualQuery, setManualQuery] = useState('');
+  const [barcodeQuery, setBarcodeQuery] = useState('');
+  const [barcodeDesc, setBarcodeDesc] = useState('');
   const [scanResult, setScanResult] = useState(null);
   const [scanHistory, setScanHistory] = useState([]);
   const [errorMsg, setErrorMsg] = useState('');
@@ -217,6 +219,37 @@ export const ScannerView = () => {
     performCheck(manualQuery.trim());
   };
 
+  const handleBarcodeSubmit = async (e) => {
+    e.preventDefault();
+    if (!barcodeQuery.trim()) return;
+    setIsAnalyzing(true);
+    setErrorMsg('');
+    setScanResult(null);
+
+    try {
+      const res = await apiService.scanner.checkBarcode({
+        barcode: barcodeQuery.trim(),
+        description: barcodeDesc.trim(),
+        sport: user?.sport || 'General Athletics'
+      });
+
+      if (res && res.success) {
+        setScanResult({
+          ...res,
+          is_prohibited: res.risk_category === 'Potentially Prohibited',
+          matched_name: res.detected_medicine_name
+        });
+      } else {
+        setErrorMsg(res?.message || 'Verification could not find match.');
+      }
+    } catch (err) {
+      console.warn('Barcode check API error:', err);
+      setErrorMsg(err.message || 'Verification failed. Please try again.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const resetSelection = () => {
     setSelectedImage(null);
     setImageFileName('');
@@ -261,10 +294,11 @@ export const ScannerView = () => {
       </div>
 
       {/* Mode Switcher Buttons */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-5 gap-2">
         {[
           { id: 'camera', icon: Camera, label: 'Camera' },
           { id: 'file', icon: Upload, label: 'Upload' },
+          { id: 'barcode', icon: Barcode, label: 'Barcode' },
           { id: 'manual', icon: Search, label: 'Search' },
           { id: 'history', icon: History, label: 'History' },
         ].map((tab) => {
@@ -499,6 +533,61 @@ export const ScannerView = () => {
               ))}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* BARCODE MODE */}
+      {scanMode === 'barcode' && (
+        <div className="bg-white border-2 border-pc-cream rounded-3xl p-6 shadow-soft space-y-6">
+          <form onSubmit={handleBarcodeSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-black font-outfit uppercase tracking-wider text-pc-brown mb-1.5">
+                Barcode Data
+              </label>
+              <div className="relative">
+                <Barcode className="w-5 h-5 text-pc-brown-soft absolute left-4 top-3.5" />
+                <input
+                  type="text"
+                  value={barcodeQuery}
+                  onChange={(e) => setBarcodeQuery(e.target.value)}
+                  placeholder="Scan or enter barcode (e.g. 123456789)"
+                  className="w-full bg-pc-off-white border-2 border-pc-cream rounded-2xl pl-12 pr-4 py-3 text-sm text-pc-brown placeholder-gray-400 focus:outline-none focus:border-pc-orange font-medium"
+                  required
+                />
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-xs font-black font-outfit uppercase tracking-wider text-pc-brown mb-1.5">
+                Description (Optional)
+              </label>
+              <div className="relative">
+                <FileText className="w-5 h-5 text-pc-brown-soft absolute left-4 top-3.5" />
+                <input
+                  type="text"
+                  value={barcodeDesc}
+                  onChange={(e) => setBarcodeDesc(e.target.value)}
+                  placeholder="e.g. Cough Syrup"
+                  className="w-full bg-pc-off-white border-2 border-pc-cream rounded-2xl pl-12 pr-4 py-3 text-sm text-pc-brown placeholder-gray-400 focus:outline-none focus:border-pc-orange font-medium"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isAnalyzing || !barcodeQuery.trim()}
+              className="w-full bg-pc-orange hover:bg-pc-orange-dark disabled:opacity-50 text-white font-black font-outfit py-3.5 rounded-2xl text-xs sm:text-sm uppercase tracking-wider shadow-soft transition-all cursor-pointer flex items-center justify-center space-x-2"
+            >
+              {isAnalyzing ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>Checking...</span>
+                </>
+              ) : (
+                <span>Check Barcode</span>
+              )}
+            </button>
+          </form>
         </div>
       )}
 

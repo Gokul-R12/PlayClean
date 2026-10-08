@@ -64,9 +64,9 @@ const isMainModule = process.argv[1] && (
 
 if (isMainModule && process.env.NODE_ENV !== 'test') {
   initializeDatabase().then((dbState) => {
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`====================================================`);
-      console.log(`🟢 PlayClean Backend API running on http://localhost:${PORT}`);
+      console.log(`🟢 PlayClean Backend API running on http://localhost:${PORT} and http://172.17.20.173:${PORT}`);
       console.log(`📦 Database Mode: [${dbState.driver.toUpperCase()}] ${dbState.connected ? `(Connected to ${dbState.database} on ${dbState.host}:${dbState.port})` : '(In-Memory Fallback)'}`);
       console.log(`🤖 AI Service Target: ${process.env.AI_SERVICE_URL || 'http://localhost:8000'}`);
       console.log(`====================================================`);
