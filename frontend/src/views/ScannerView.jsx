@@ -22,9 +22,12 @@ export const ScannerView = () => {
   const [ocrStatusText, setOcrStatusText] = useState('');
   const [extractedText, setExtractedText] = useState('');
   const [unclearExtractionAdvice, setUnclearExtractionAdvice] = useState(false);
-
   const cameraInputRef = useRef(null);
   const fileInputRef = useRef(null);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+  const [useNativeFallback, setUseNativeFallback] = useState(false);
 
   const sampleScanScenarios = [
     {
@@ -43,6 +46,58 @@ export const ScannerView = () => {
       ingredients: 'Paracetamol 650mg'
     }
   ];
+
+  const startCamera = async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("getUserMedia not supported (likely missing HTTPS)");
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } 
+      });
+      streamRef.current = stream;
+      setUseNativeFallback(false);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      }, 50);
+    } catch (err) {
+      console.warn("Live camera access failed, falling back to native picker:", err);
+      setUseNativeFallback(true);
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageDataUrl = canvas.toDataURL('image/jpeg');
+      setSelectedImage(imageDataUrl);
+      stopCamera();
+      runOcrExtraction(imageDataUrl);
+    }
+  };
+
+  useEffect(() => {
+    if (scanMode === 'camera' && !selectedImage) {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+    return () => stopCamera();
+  }, [scanMode, selectedImage]);
 
   const fetchHistory = () => {
     apiService.scanner.getHistory()
@@ -139,11 +194,12 @@ export const ScannerView = () => {
       const res = await apiService.scanner.check({
         query: queryText.trim(),
         scanned_text: fullScannedText || queryText,
-        source: scanMode
+        source: scanMode,
+        sport: user?.sport || 'General Athletics'
       });
 
-      if (res && res.success && res.result) {
-        setScanResult(res.result);
+      if (res && res.success) {
+        setScanResult(res);
       } else {
         setErrorMsg(res?.message || 'Verification could not find match.');
       }
@@ -244,6 +300,7 @@ export const ScannerView = () => {
       {/* CAMERA CAPTURE MODE */}
       {scanMode === 'camera' && (
         <div className="bg-white border-2 border-pc-cream rounded-3xl p-6 shadow-soft space-y-6">
+          <canvas ref={canvasRef} className="hidden" />
           <input
             type="file"
             accept="image/*"
@@ -255,16 +312,16 @@ export const ScannerView = () => {
 
           {/* Viewfinder */}
           <div 
-            onClick={() => !isOcrRunning && cameraInputRef.current?.click()}
-            className="relative w-full aspect-video bg-pc-cream/20 rounded-2xl border-2 border-dashed border-pc-orange/50 flex flex-col items-center justify-center overflow-hidden group cursor-pointer hover:border-pc-orange transition-colors"
+            onClick={() => useNativeFallback && !isOcrRunning && cameraInputRef.current?.click()}
+            className={`relative w-full aspect-video ${useNativeFallback ? 'bg-pc-cream/20 cursor-pointer border-dashed hover:border-pc-orange' : 'bg-black'} rounded-2xl border-2 border-pc-orange/50 flex flex-col items-center justify-center overflow-hidden transition-colors`}
           >
             {selectedImage ? (
               <img 
                 src={selectedImage} 
                 alt="Captured label" 
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain bg-white"
               />
-            ) : (
+            ) : useNativeFallback ? (
               <div className="relative z-10 space-y-3 p-4 text-center">
                 <div className="w-14 h-14 rounded-2xl bg-pc-cream border border-pc-orange flex items-center justify-center text-pc-orange mx-auto group-hover:scale-110 transition-transform shadow-xs">
                   <Camera className="w-7 h-7" />
@@ -273,10 +330,14 @@ export const ScannerView = () => {
                   <h3 className="text-base font-black font-outfit text-pc-brown m-0">Tap to Open Camera / Take Photo</h3>
                   <p className="text-xs text-pc-brown-soft mt-1 m-0">Point your phone camera directly at the ingredient label</p>
                 </div>
-                <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-pc-cream text-pc-orange-dark border border-[#e3d1b8] font-outfit">
-                  JPG, PNG (Max 10MB)
-                </span>
               </div>
+            ) : (
+              <video 
+                ref={videoRef}
+                autoPlay 
+                playsInline
+                className="w-full h-full object-cover"
+              />
             )}
 
             {/* Corner Viewfinder Indicators */}
@@ -289,7 +350,16 @@ export const ScannerView = () => {
           {/* Action Row */}
           <div className="flex flex-wrap gap-2 justify-between items-center">
             <button
-              onClick={() => cameraInputRef.current?.click()}
+              onClick={() => {
+                if (selectedImage) {
+                  resetSelection();
+                  startCamera();
+                } else if (useNativeFallback) {
+                  cameraInputRef.current?.click();
+                } else {
+                  capturePhoto();
+                }
+              }}
               disabled={isOcrRunning}
               className="bg-pc-orange hover:bg-pc-orange-dark disabled:opacity-50 text-white font-black font-outfit px-5 py-3 rounded-xl text-xs uppercase tracking-wider flex items-center space-x-2 shadow-soft cursor-pointer"
             >
@@ -299,7 +369,7 @@ export const ScannerView = () => {
 
             {selectedImage && (
               <button
-                onClick={resetSelection}
+                onClick={() => { resetSelection(); startCamera(); }}
                 className="text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown-soft hover:text-pc-brown px-3 py-2"
               >
                 Clear Image
@@ -453,21 +523,36 @@ export const ScannerView = () => {
                   {scanResult.is_prohibited ? 'PROHIBITED SUBSTANCE DETECTED' : 'PERMITTED IN COMPETITION'}
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black font-outfit text-pc-brown mt-1 m-0">
-                  {scanResult.matched_name || scanResult.query}
+                  {scanResult.matched_name || 
+                   scanResult.detected_medicine_name?.length > 30 ? "Scanned Label (Unrecognized)" : scanResult.detected_medicine_name || 
+                   scanResult.query_text?.length > 30 ? "Scanned Label" : scanResult.query_text ||
+                   "Unknown Item"}
                 </h3>
               </div>
             </div>
           </div>
 
-          <div className="bg-white/80 border border-pc-cream p-4 rounded-2xl space-y-2 text-xs text-pc-brown">
+          <div className="bg-white/80 border border-pc-cream p-4 rounded-2xl space-y-3 text-xs text-pc-brown">
             <div>
               <strong className="font-outfit uppercase text-[10px] text-pc-brown-soft block">Classification & WADA Code:</strong>
               <p className="m-0 font-semibold">{scanResult.category || 'Standard Pharmaceutical'} {scanResult.wada_code ? `(${scanResult.wada_code})` : ''}</p>
             </div>
             <div>
-              <strong className="font-outfit uppercase text-[10px] text-pc-brown-soft block">Rule Summary:</strong>
-              <p className="m-0 leading-relaxed">{scanResult.reason || scanResult.description || 'Verified against current WADA/NADA 2026 regulations.'}</p>
+              <strong className="font-outfit uppercase text-[10px] text-pc-brown-soft block">Description:</strong>
+              <p className="m-0 leading-relaxed">{scanResult.detailed_description || scanResult.reason || scanResult.description || 'Verified against current WADA/NADA 2026 regulations.'}</p>
             </div>
+            {scanResult.suggestion && (
+              <div>
+                <strong className="font-outfit uppercase text-[10px] text-pc-brown-soft block">Suggestion for {scanResult.sport_context}:</strong>
+                <p className="m-0 leading-relaxed text-pc-orange font-medium">{scanResult.suggestion}</p>
+              </div>
+            )}
+            {scanResult.intake_level && (
+              <div>
+                <strong className="font-outfit uppercase text-[10px] text-pc-brown-soft block">Recommended Intake Level:</strong>
+                <p className="m-0 leading-relaxed">{scanResult.intake_level}</p>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between text-[11px] text-pc-brown-soft font-outfit border-t border-pc-cream/60 pt-3">
