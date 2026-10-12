@@ -74,11 +74,23 @@ PlayClean-main/
 
 ## 🚀 Quick Start Guide
 
-### 1. Database Initialization (MySQL)
+### One-Command Launch (All Services Concurrently)
+Run everything (Backend + Frontend + AI Service) together directly from the root repository directory:
+```bash
+npm run dev
+# OR double-click / run:
+.\start.bat
+```
+
+---
+
+### Individual Service Setup
+
+#### 1. Database Initialization (MySQL)
 Ensure your MySQL server is running and configure `.env` (using `DATABASE_URL` or `MYSQL_*` variables). Then run:
 ```bash
-cd backend
 npm run db:init
+# (or cd backend && npm run db:init)
 ```
 *(Tip: Use `npm run db:reset` to recreate and re-seed from scratch).*
 
