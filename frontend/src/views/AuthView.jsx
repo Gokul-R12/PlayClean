@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../store/AppContext';
-import { User, Mail, Lock, RefreshCw, ArrowLeft } from 'lucide-react';
+import { User, Mail, Lock, RefreshCw, ArrowLeft, Smartphone } from 'lucide-react';
 import apiService from '../services/api';
 
 import { Container } from '../components/ui/Container';
@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { Toast } from '../components/ui/Toast';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { AnimatePresence, motion } from 'framer-motion';
+import { PhoneConnectModal } from '../components/ui/PhoneConnectModal';
 
 const InputField = ({ id, icon: Icon, type, name, placeholder, value, onChange, required = true, autoComplete, ...rest }) => (
   <div className="relative">
@@ -40,6 +41,7 @@ export const AuthView = ({ mode }) => {
   
   const [isLoading, setIsLoading] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: '', type: 'error' });
+  const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
 
   // Pure identity form data (NO sport, NO knowledge level, NO language)
   const [formData, setFormData] = useState({
@@ -130,7 +132,18 @@ export const AuthView = ({ mode }) => {
           <ArrowLeft className="w-4 h-4" />
           <span>{t('nav.home', 'Home')}</span>
         </button>
-        <LanguageSelector variant="light" />
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsPhoneModalOpen(true)}
+            className="flex items-center gap-1 text-xs font-black font-outfit uppercase tracking-wider text-pc-brown bg-pc-cream/70 hover:bg-pc-cream border border-[#e3d1b8] px-2.5 py-1 rounded-pill transition-colors cursor-pointer shadow-xs"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-pc-orange shrink-0" />
+            <span>Phone</span>
+          </button>
+          <LanguageSelector variant="light" />
+        </div>
       </div>
 
       <Container size="sm" className="max-w-md w-full relative z-10">
@@ -306,6 +319,11 @@ export const AuthView = ({ mode }) => {
         message={toast.message} 
         type={toast.type} 
         onClose={() => setToast({ ...toast, visible: false })} 
+      />
+
+      <PhoneConnectModal 
+        isOpen={isPhoneModalOpen} 
+        onClose={() => setIsPhoneModalOpen(false)} 
       />
     </div>
   );

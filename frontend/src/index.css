@@ -76,6 +76,23 @@
   .glow-orange {
     box-shadow: 0 0 25px -5px rgba(214, 111, 31, 0.4);
   }
+
+  /* Mobile Safe Area & Touch Utilities */
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
+  }
+  .pt-safe {
+    padding-top: max(0.5rem, env(safe-area-inset-top, 0.5rem));
+  }
+  .touch-callout-none {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Custom Scrollbar - Warm Theme */

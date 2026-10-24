@@ -20,6 +20,7 @@ import { ProfileView } from './views/ProfileView';
 import { CoachDashboard } from './views/CoachDashboard';
 import { AdminDashboard } from './views/AdminDashboard';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { GlobalPhoneFloatingWidget } from './components/ui/PhoneConnectModal';
 
 const AppRouter = () => {
   const { currentView, user, isAuthLoading, showOnboarding, setCurrentView } = useApp();
@@ -93,6 +94,7 @@ export function App() {
     <AppProvider>
       <ErrorBoundary>
         <AppRouter />
+        <GlobalPhoneFloatingWidget />
       </ErrorBoundary>
     </AppProvider>
   );

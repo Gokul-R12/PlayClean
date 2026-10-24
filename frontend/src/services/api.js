@@ -1,7 +1,7 @@
 // PlayClean API Client Service
 // End-to-end typed-by-convention REST client with explicit offline handling
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || `http://${window.location.hostname}:5000/api`).replace(/\/$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(message, status = 500, data = null, isOffline = false) {

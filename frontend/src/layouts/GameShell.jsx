@@ -15,13 +15,16 @@ import {
   Flame, 
   Sparkles, 
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Smartphone
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { motion } from 'framer-motion';
+import { PhoneConnectModal } from '../components/ui/PhoneConnectModal';
 
 export function GameShell({ children }) {
   const { user, currentView, setCurrentView, t } = useApp();
+  const [isPhoneModalOpen, setIsPhoneModalOpen] = React.useState(false);
 
   const navItems = [
     { id: 'home', icon: Home, label: t('nav.home', 'HOME') },
@@ -84,13 +87,24 @@ export function GameShell({ children }) {
           </nav>
         </div>
 
-        {/* Sidebar Footer (Language selector strictly contained) */}
-        <div className="border-t-2 border-pc-cream pt-4 pb-2">
+        {/* Sidebar Footer (Language selector + Mobile Access) */}
+        <div className="border-t-2 border-pc-cream pt-4 pb-2 space-y-3">
           <div className="px-2 space-y-2">
             <span className="text-[10px] font-black font-outfit text-pc-brown-soft uppercase tracking-wider block">
               {t('profile.interface_lang', 'INTERFACE LANGUAGE')}
             </span>
             <LanguageSelector variant="light" className="w-full" />
+          </div>
+
+          <div className="px-2">
+            <button
+              type="button"
+              onClick={() => setIsPhoneModalOpen(true)}
+              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-pc-cream/60 hover:bg-pc-cream border border-[#e3d1b8] text-pc-brown text-xs font-black font-outfit tracking-wider uppercase transition-colors cursor-pointer shadow-xs"
+            >
+              <Smartphone className="w-4 h-4 text-pc-orange" />
+              <span>Use on Phone</span>
+            </button>
           </div>
         </div>
       </aside>
@@ -163,6 +177,17 @@ export function GameShell({ children }) {
                 <span className="text-sm leading-none text-red-400">🤍</span>
                 <span className="text-sm leading-none text-red-400">🤍</span>
               </div>
+
+              {/* Phone Access Pill */}
+              <button
+                type="button"
+                onClick={() => setIsPhoneModalOpen(true)}
+                title="Open and use on your phone"
+                className="bg-pc-cream/70 hover:bg-pc-cream text-pc-brown border-2 border-[#e3d1b8] px-2.5 sm:px-3 py-1.5 rounded-pill shadow-xs flex items-center gap-1.5 text-xs font-black font-outfit uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-pc-orange shrink-0" />
+                <span className="hidden sm:inline">Phone</span>
+              </button>
             </div>
 
           </div>
@@ -313,6 +338,12 @@ export function GameShell({ children }) {
           })}
         </div>
       </nav>
+
+      {/* Phone Connect Modal */}
+      <PhoneConnectModal 
+        isOpen={isPhoneModalOpen} 
+        onClose={() => setIsPhoneModalOpen(false)} 
+      />
 
     </div>
   );

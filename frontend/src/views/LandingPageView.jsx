@@ -1,11 +1,13 @@
 import React from 'react';
 import { useApp } from '../store/AppContext';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
-import { Shield, ArrowRight, Sparkles, BookOpen, ScanLine, Trophy } from 'lucide-react';
+import { Shield, ArrowRight, Sparkles, BookOpen, ScanLine, Trophy, Smartphone } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { PhoneConnectModal } from '../components/ui/PhoneConnectModal';
 
 export const LandingPageView = () => {
   const { setCurrentView, t } = useApp();
+  const [isPhoneModalOpen, setIsPhoneModalOpen] = React.useState(false);
 
   return (
     <div className="min-h-screen bg-pc-off-white text-pc-brown flex flex-col justify-between selection:bg-pc-orange selection:text-white font-sans">
@@ -24,13 +26,22 @@ export const LandingPageView = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setIsPhoneModalOpen(true)}
+              className="flex items-center gap-1.5 text-xs font-black font-outfit uppercase tracking-wider text-pc-brown bg-pc-cream/70 hover:bg-pc-cream border border-[#e3d1b8] px-3 py-1.5 rounded-pill transition-colors cursor-pointer shadow-xs"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-pc-orange shrink-0" />
+              <span>Use on Phone</span>
+            </button>
+
             <LanguageSelector variant="light" />
             
             <button
               type="button"
               onClick={() => setCurrentView('login')}
-              className="text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown-soft hover:text-pc-orange px-3 py-2 transition-colors cursor-pointer"
+              className="text-xs font-bold font-outfit uppercase tracking-wider text-pc-brown-soft hover:text-pc-orange px-2 sm:px-3 py-2 transition-colors cursor-pointer"
             >
               {t('auth.login', 'LOG IN')}
             </button>
@@ -191,6 +202,12 @@ export const LandingPageView = () => {
           <span className="font-semibold text-pc-brown">WADA & NADA Compliance Learning</span>
         </div>
       </footer>
+
+      {/* Phone Connect QR Modal */}
+      <PhoneConnectModal 
+        isOpen={isPhoneModalOpen} 
+        onClose={() => setIsPhoneModalOpen(false)} 
+      />
     </div>
   );
 };

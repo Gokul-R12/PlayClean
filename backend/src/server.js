@@ -62,11 +62,28 @@ const isMainModule = process.argv[1] && (
   process.argv[1].endsWith('server')
 );
 
+import os from 'os';
+
+function getLocalIp() {
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name]) {
+      if (net.family === 'IPv4' && !net.internal) {
+        return net.address;
+      }
+    }
+  }
+  return 'localhost';
+}
+
 if (isMainModule && process.env.NODE_ENV !== 'test') {
   initializeDatabase().then((dbState) => {
     app.listen(PORT, '0.0.0.0', () => {
+      const localIp = getLocalIp();
       console.log(`====================================================`);
-      console.log(`🟢 PlayClean Backend API running on http://localhost:${PORT} and http://172.17.20.173:${PORT}`);
+      console.log(`🟢 PlayClean Backend API running on:`);
+      console.log(`   ➜ Local:   http://localhost:${PORT}`);
+      console.log(`   ➜ Network: http://${localIp}:${PORT}`);
       console.log(`📦 Database Mode: [${dbState.driver.toUpperCase()}] ${dbState.connected ? `(Connected to ${dbState.database} on ${dbState.host}:${dbState.port})` : '(In-Memory Fallback)'}`);
       console.log(`🤖 AI Service Target: ${process.env.AI_SERVICE_URL || 'http://localhost:8000'}`);
       console.log(`====================================================`);

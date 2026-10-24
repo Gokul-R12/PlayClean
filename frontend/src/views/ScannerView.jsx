@@ -398,7 +398,7 @@ export const ScannerView = () => {
               className="bg-pc-orange hover:bg-pc-orange-dark disabled:opacity-50 text-white font-black font-outfit px-5 py-3 rounded-xl text-xs uppercase tracking-wider flex items-center space-x-2 shadow-soft cursor-pointer"
             >
               <Camera className="w-4 h-4" />
-              <span>{selectedImage ? 'Take Another Photo' : 'Capture Medicine Label'}</span>
+              <span>{selectedImage ? 'Take Another Photo' : (useNativeFallback ? 'Open Phone Camera' : 'Capture Medicine Label')}</span>
             </button>
 
             {selectedImage && (
